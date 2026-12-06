@@ -281,6 +281,31 @@ the same source as `v2026.07.6`).
   orbit, so it is 8 G M/c², the Newtonian pericentre of the marginally captured parabolic orbit (angular momentum
   4 G M/c, Kesden 2012, DOI 10.1103/PhysRevD.85.024037), not its relativistic periapsis 4 G M/c². Compact
   remnants with a pericentre between 4 and 8 G M/c² were neither disrupted nor captured [v2026.07.27].
+- `kickGW.f`, `mix.f`, `coal.f`: recoil, mass and spin of the remnant of a merger of two compact bodies
+  [v2026.07.28]. The spins entered the recoil fit in the order of the bodies, so the spin of the heavier hole
+  could stand in the place of the lighter one's; they now go with the masses (spin 1 of the heavier body,
+  q ≤ 1). A spin of zero was reset to 0.5 at the merger; it stays zero, and a value outside [0, 1] goes to the
+  nearer bound. The angle ξ = 145° was converted with π = 3 (`PARAMETER (M_PI=3.1415)` under the implicit rule
+  for names in M), and three of the angles came from `RANDOM_NUMBER`, which is neither seeded from the input nor
+  saved in a dump; the six numbers of a merger (two spin directions, isotropic; their relative azimuth; the phase
+  of the term along the orbital angular momentum; the kick direction, isotropic, which it was not) are drawn
+  from `RAN2`, whose state is part of the common dump, so a restart repeats them. The remnant spin was the
+  aligned-spin fit of Jiménez-Forteza et al. 2017 (DOI 10.1103/PhysRevD.95.064024) with `1 − 4 η^(1/2)` in place
+  of `(1 − 4η)^(1/2)`; it is the fit for generic spins of Hofmann, Barausse & Rezzolla 2016
+  (DOI 10.3847/2041-8205/825/2/L19; n_M = 3, n_J = 4). The remnant mass was computed from the spin magnitudes,
+  with the same slip, and discarded; it is evaluated on the spin components along the orbital angular momentum
+  and, for two black holes, returned to the calling routine as a mass loss, which `CMBODY` and `COAL` remove from
+  the remnant with the corrections of any other mass loss (`FCORR`). Remnant mass and spin, and the six draws,
+  no longer depend on `kicktype`; only the kick speed does, so a run with the recoil off differs from one with
+  it on by the kick alone. The recoil fit itself is unchanged: Campanelli et al. 2007 (DOI 10.1086/516712) with
+  the mass-asymmetry term of González et al. 2007 (DOI 10.1103/PhysRevLett.98.091101) and the term of Lousto et
+  al. 2012 (DOI 10.1103/PhysRevD.85.084015). The pair quantities of the `GW recoil:` line (VESC, VDIS, R/SEMI,
+  EB, R) were read from the KS arrays of a pair that had been terminated; they are formed from the two bodies.
+  The spins of that line are the ones before the merger (they were the remnant spin, written twice). A second
+  line, `GW remnant:`, gives the quantities of the fits with the heavier body first: masses, spins, the drawn
+  angles, mass ratio, the three terms of the recoil, the remnant mass and spin, the radiated mass, the calling
+  routine and the options `kicktype` and `bhspinfl`. In `mix.f` the call stands before the records of the new
+  star, so that `coll.13` holds the remnant mass and the mass lost.
 - From upstream `dev`, cherry-picked with their authorship: supernova ghosts removed from neighbour and
   perturber lists in `mdot.F`, ghost guards in `coal.f`, `chterm.f`, `expel.f`, `expel2.f`; `lagr.f`
   cumulative statistics and initialised radii under KZ(8) = 0; the Eggleton IMF exponent in `imf2.f`; HDF5

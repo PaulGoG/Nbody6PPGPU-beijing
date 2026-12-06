@@ -212,6 +212,17 @@
         STOP
       ENDIF
 *
+*       Recoil, radiated mass and spin of a merged compact pair. The
+*       radiated mass (two black holes) joins the mass loss, which the
+*       calling routine corrects for (FCORR).
+      IF (K1.GE.13.AND.K2.GE.13) THEN
+          CALL KICKGW(I1,I2,kicktype,1,DMGW)
+          IF (DMGW.GT.0.0D0) THEN
+              M3 = M3 - DMGW*ZMBAR
+              DM = DM + DMGW*ZMBAR
+          END IF
+      END IF
+*
       if(rank.eq.0)WRITE(38,69)KW,M03,M3
  69   FORMAT(' MIX NEW *3:',I4,1P,2E15.6)
 *
@@ -324,22 +335,6 @@ C   35     FORMAT (1X,F7.1,2I6,3I4,4F5.1,2F7.2,F6.2,F7.2,F9.5,1P,E9.1)
       J1 = I1
       J2 = I2
 *
-***** GW KICK CALL -- introduced by Manuel Arca Sedda on July 2021 ****
-      IF (KSTAR(I1).GE.13 .AND. KSTAR(I2).GE.13)THEN
-         if(rank.eq.0)then
-            WRITE(6,*)"CALCULATING RELATIVISTIC KICKS IN MIX.F"
-            WRITE(6,*)XDOT(1,I1),XDOT(2,I1),XDOT(3,I1)
-            WRITE(6,*)XDOT(1,I2),XDOT(2,I2),XDOT(3,I2)
-         endif
-         CALL KICKGW(I1,I2,kicktype)
-         if(rank.eq.0)then
-             WRITE(6,*)XDOT(1,I1),XDOT(2,I1),XDOT(3,I1)
-            WRITE(6,*)XDOT(1,I2),XDOT(2,I2),XDOT(3,I2)
-         endif
-        
-      ENDIF
-***********************
-      
       IF(rank.eq.0.and.KSTAR(I1).GT.12)THEN
           WRITE (15,40)  K1, K2, KSTAR(I1), BODY(I1)*ZMBAR,
      &                   BODY(I2)*ZMBAR, M3

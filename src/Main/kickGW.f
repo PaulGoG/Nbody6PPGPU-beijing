@@ -1,585 +1,364 @@
-      SUBROUTINE KICKGW(I1,I2,kicktype)
+      SUBROUTINE KICKGW(I1,I2,KOPT,IPATH,DMGW)
 *
-*     Written on July 2021 by Manuel Arca Sedda 
-*     (the kick.F routine has been used as a basis for this)
 *
-*     Velocity kick for merging WD, neutron stars or black holes.
-*     ---------------------------------------------------
+*       Recoil, mass and spin of the remnant of a compact merger.
+*       ----------------------------------------------------------
 *
-
-      Include 'kspars.h'
+*       Written July 2021 by Manuel Arca Sedda (kick.F as a basis).
+*       Revised December 2026:
+*       - the spins belong to the masses: spin 1 is the one of the
+*         heavier body, q = m2/m1 <= 1, whatever the order of I1, I2;
+*       - a spin of zero stays zero (it was reset to 0.5), a value
+*         outside [0,1] is brought to the nearer bound;
+*       - spin directions isotropic, the merger phase and the kick
+*         direction (isotropic) from RAN2 alone, whose state is part
+*         of the common dump: a restart repeats the draws;
+*       - recoil of Campanelli et al. 2007 (ApJ 659, L5) with v_m of
+*         Gonzalez et al. 2007 (PRL 98, 091101) and the hang-up term
+*         of Lousto et al. 2012 (PRD 85, 084015);
+*       - remnant spin for generic spins, Hofmann, Barausse &
+*         Rezzolla 2016 (ApJ 825, L19; n_M = 3, n_J = 4);
+*       - remnant mass of Jimenez-Forteza et al. 2017 (PRD 95,
+*         064024) on the spin components along the orbital angular
+*         momentum, returned as DMGW for the mass-loss correction of
+*         the caller (two black holes only);
+*       - the pair quantities of the record are formed from the two
+*         bodies (the pair need not be a KS pair here).
+*
+*       The six draws, the remnant mass and the remnant spin do not
+*       depend on KOPT; the kick speed does:
+*       KOPT = -2  no kick;
+*               -1  1.0D4 km/s (test);
+*                0  fit in the mass ratio for spins near zero;
+*                1  the fit above.
+*
+*       I1,I2   bodies (global coordinates and velocities current);
+*       IPATH   1: called from MIX (CMBODY); 2: from COAL;
+*       DMGW    radiated mass in N-body units (0 unless both bodies
+*               are black holes).
+*
       INCLUDE 'common6.h'
-
-      REAL*8 RAN2
-      REAL*8 VK(4)
-      REAL*8 mbh1,mbh2,abh1,abh2
-      
-      REAL*8 mas1,mas2,mas3,QR, acosa, acosb, acosg
-      REAL*8 mfinal, sfinal
-      CHARACTER*15 WHICH
-
-*      SPIN(I1) = 0.7
-*      SPIN(I2) = 0.7
-
-      QR = BODY(I1)/BODY(I2)
-      IF(QR .GT. 1.0)THEN
-         QR = 1.0 / QR
-      ENDIF
-      
-
-      IF(kicktype .EQ. -2)THEN
-         VKICK = 0.0
-      ELSE IF(kicktype .EQ. -1)THEN
-         VKICK = 1.E4         
-      ELSE IF(kicktype .EQ. 0)THEN
-****  THIS APPROXIMATE THE VKICK - Q PLANE IF SPIN = 0.01 **********         
-         mas1 = 212.18D0
-         mas2 = 86.7878D0
-         mas3 = 0.769689D0         
-         VKICK = mas1*QR**1.2D0/(mas2*QR**1.2D0+2.0D0) 
-         VKICK = VKICK * exp(-mas3*QR**4.2D0)
-         VKICK = 10.D0 ** VKICK
-         mfinal= 0.985 * (BODY0(I1)+BODY0(I2)) * ZMBAR
-         sfinal= 0.2        
-      ELSE IF(kicktype .EQ. 1)THEN
-****** adimensional spins:      SPIN(I1), SPIN(I2)         
-
-         !SPIN(I1) = 0.5
-         !SPIN(I2) = 0.5
-
-         acosa = -1. + 2.*RAN2(IDUM1)
-         acosb = -1. + 2.*RAN2(IDUM1) 
-         acosg = -1. + 2.*RAN2(IDUM1)
-
-         VKICK = 0.0
-         mfinal= 0.0
-         sfinal= 0.0
-
-         mbh1 = BODY(I1)*ZMBAR
-         mbh2 = BODY(I2)*ZMBAR
-    
-         IF(ASPN(I1).LE.0.0.OR.ASPN(I1).GT.1.0)THEN     
-           ASPN(I1) = 0.5
-           SPIN(I1) = 0.5
-         ENDIF
-         IF(ASPN(I2).LE.0.0.OR.ASPN(I2).GT.1.0)THEN
-           ASPN(I2) = 0.5
-           SPIN(I2) = 0.5
-         ENDIF   
-
-         abh1 = ASPN(I1)
-         abh2 = ASPN(I2)
-         
-         CALL GWKICKS(mbh1, mbh2 ,abh1 ,abh2, QR,
-     &              acosa, acosb, acosg, VKICK, mfinal, sfinal)
-         
-         ASPN(I1) = sfinal
-         ASPN(I2) = sfinal
-         SPIN(I1) = sfinal
-         SPIN(I2) = sfinal
-
-      ENDIF
-      
-      !mfinal = mfinal / ZMBAR
-      !BODY(I1) = 0.0
-      !BODY(I2) = mfinal
-      
-      
-
-      THETA = RAN2(IDUM1)*TWOPI
-      PHI   = (RAN2(IDUM1)-0.5D0)*TWOPI/2.D0
-      SPHI  = SIN(PHI)
-      X1    = ASIN(SPHI)
-      CPHI  = COS(X1)
-      VK(1) = COS(THETA)*CPHI*VKICK
-      VK(2) = SIN(THETA)*CPHI*VKICK
-      VK(3) = SPHI*VKICK
+      integer bhspinfl,kicktype
+      real*8 lambd1,alphac,xk2,xk3,acc1,acc2,xbeta,xxi,
+     *      epsnov,eddfac,gamm1
+      common/bse/lambd1,alphac,bhspinfl,kicktype,xk2,xk3,
+     *      acc1,acc2,xbeta,xxi,epsnov,eddfac,gamm1
+      REAL*8  RAN2,KGWMAS,KGWSPN
+      REAL*8  VK(4)
+      INTEGER I1,I2,KOPT,IPATH,IH,IL
+      CHARACTER*15  WHICH
+*       Recoil coefficients [km/s]; XI in degrees.
+      REAL*8  CA,CB,CH,CXI,CV11,CVA,CVB,CVC
+      PARAMETER (CA=1.2D4,CB=-0.93D0,CH=6.9D3,CXI=145.D0,
+     &           CV11=3677.76D0,CVA=2481.21D0,CVB=1792.45D0,
+     &           CVC=1506.52D0)
+*
+*
+*       Heavier body first.
+      IH = I1
+      IL = I2
+      IF (BODY(I2).GT.BODY(I1)) THEN
+          IH = I2
+          IL = I1
+      END IF
+      ZMH = BODY(IH)*ZMBAR
+      ZML = BODY(IL)*ZMBAR
+      QR = ZML/ZMH
+      ETA = QR/(1.D0 + QR)**2
+*
+*       Spin magnitudes as they stand (zero is a spin).
+      CHI1 = MIN(MAX(ASPN(IH),0.D0),1.D0)
+      CHI2 = MIN(MAX(ASPN(IL),0.D0),1.D0)
+      AS1 = MIN(MAX(ASPN(I1),0.D0),1.D0)
+      AS2 = MIN(MAX(ASPN(I2),0.D0),1.D0)
+*
+*       Six draws in a fixed order, whatever KOPT.
+      CTH1 = 2.D0*RAN2(IDUM1) - 1.D0
+      CTH2 = 2.D0*RAN2(IDUM1) - 1.D0
+      DPHI = TWOPI*RAN2(IDUM1)
+      PHASE = TWOPI*RAN2(IDUM1)
+      CZK = 2.D0*RAN2(IDUM1) - 1.D0
+      AZK = TWOPI*RAN2(IDUM1)
+      STH1 = SQRT(MAX(1.D0 - CTH1**2,0.D0))
+      STH2 = SQRT(MAX(1.D0 - CTH2**2,0.D0))
+*
+*       Spin vectors (orbital angular momentum along z, spin 1 in
+*       the x-z plane) and their combinations.
+      S1X = CHI1*STH1
+      S1Z = CHI1*CTH1
+      S2X = CHI2*STH2*COS(DPHI)
+      S2Y = CHI2*STH2*SIN(DPHI)
+      S2Z = CHI2*CTH2
+      DPAR = (S1Z - QR*S2Z)/(1.D0 + QR)
+      DPER = SQRT((S1X - QR*S2X)**2 + (QR*S2Y)**2)/(1.D0 + QR)
+      SPAR = 2.D0*(S1Z + QR**2*S2Z)/(1.D0 + QR)**2
+*
+*       Recoil components [km/s]: mass asymmetry, in-plane spin term
+*       and the term along the orbital angular momentum.
+      XIR = CXI*TWOPI/360.D0
+      VM = CA*ETA**2*SQRT(MAX(1.D0 - 4.D0*ETA,0.D0))*(1.D0 + CB*ETA)
+      VPERP = CH*ETA**2*DPAR
+      VPAR = 16.D0*ETA**2*DPER*
+     &       (CV11 + CVA*SPAR + CVB*SPAR**2 + CVC*SPAR**3)*COS(PHASE)
+      VFIT = SQRT((VM + VPERP*COS(XIR))**2 + (VPERP*SIN(XIR))**2 +
+     &            VPAR**2)
+*
+      IF (KOPT.EQ.1) THEN
+          VKICK = VFIT
+      ELSE IF (KOPT.EQ.0) THEN
+*       Approximation of the kick against q for spins of 0.01.
+          VKICK = 212.18D0*QR**1.2D0/(86.7878D0*QR**1.2D0 + 2.0D0)
+          VKICK = VKICK*EXP(-0.769689D0*QR**4.2D0)
+          VKICK = 10.D0**VKICK
+      ELSE IF (KOPT.EQ.-1) THEN
+          VKICK = 1.0D4
+      ELSE
+          VKICK = 0.D0
+      END IF
+*
+*       Remnant spin and mass.
+      CT12 = STH1*STH2*COS(DPHI) + CTH1*CTH2
+      CHIF = KGWSPN(QR,CHI1,CHI2,CTH1,CTH2,CT12)
+      ZMF = ZMH + ZML
+      DMGW = 0.D0
+      IF (KSTAR(I1).EQ.14.AND.KSTAR(I2).EQ.14) THEN
+          ZMF = KGWMAS(ZMH,ZML,S1Z,S2Z)
+          DMGW = (ZMH + ZML - ZMF)/ZMBAR
+          DMGW = MAX(DMGW,0.D0)
+      END IF
+*
+*       Isotropic kick direction.
+      SZK = SQRT(MAX(1.D0 - CZK**2,0.D0))
+      VK(1) = COS(AZK)*SZK*VKICK
+      VK(2) = SIN(AZK)*SZK*VKICK
+      VK(3) = CZK*VKICK
       VK(4) = VKICK
 *
+*       Pair quantities from the two bodies.
+      RIJ2 = 0.D0
+      VIJ2 = 0.D0
+      DO 5 K = 1,3
+          RIJ2 = RIJ2 + (X(K,I1) - X(K,I2))**2
+          VIJ2 = VIJ2 + (XDOT(K,I1) - XDOT(K,I2))**2
+    5 CONTINUE
+      RIJ = SQRT(RIJ2)
+      ZMB = BODY(I1) + BODY(I2)
+      VDIS = 0.D0
+      VESC = 0.D0
+      SEMI = 0.D0
+      EB = 0.D0
+      RSEMI = 0.D0
+      IF (RIJ.GT.0.D0) THEN
+          VD2 = 2.D0*ZMB/RIJ
+          VDIS = SQRT(VD2)*VSTAR
+          VESC = SQRT(VD2 + 4.D0)*VSTAR
+          SEMI = 2.D0/RIJ - VIJ2/ZMB
+          IF (SEMI.NE.0.D0) THEN
+              SEMI = 1.D0/SEMI
+              EB = -0.5D0*BODY(I1)*BODY(I2)/SEMI
+              RSEMI = RIJ/SEMI
+          END IF
+      END IF
+*
+*       Record: the line of the earlier versions (the spins are the
+*       ones before the merger, in the order of the bodies) and a
+*       line with the quantities of the fits, heavier body first.
       WHICH = ' GW recoil:    '
       ZM1 = BODY(I1)*ZMBAR
       ZM2 = BODY(I2)*ZMBAR
       ZM01 = BODY0(I1)*ZMBAR
       ZM02 = BODY0(I2)*ZMBAR
-      IPAIR = KVEC(I1)
       ICASE = 2
-      I = N + IPAIR
-      VD2 = 2.0*(BODY(N+IPAIR))/R(IPAIR)
-      VDIS = SQRT(VD2)*VSTAR
-      VESC = SQRT(VD2 + 4.0)*VSTAR
-      SEMI = -0.5*BODY(N+IPAIR)/H(IPAIR)
-      EB = BODY(I1)*BODY(I1+1)/BODY(N+IPAIR)*H(IPAIR)
-* XJSPIN in N-Body units
-      XJSPIN1 = ASPN(I1)*BODY(I1)**2/CLIGHT
-      XJSPIN2 = ASPN(I2)*BODY(I2)**2/CLIGHT
-* multiply by SPNFAC to get Msun*Rsun**2/Myr
-      IF(rank.eq.0) THEN
- 
-         WRITE (6,310)WHICH,TTOT,I1,I2,NAME(I1),NAME(I2),
+*       Spin angular momenta in N-body units (SPNFAC to Msun Rsun**2/Myr).
+      XJSPIN1 = AS1*BODY(I1)**2/CLIGHT
+      XJSPIN2 = AS2*BODY(I2)**2/CLIGHT
+      IF (rank.eq.0) THEN
+          WRITE (6,310)  WHICH,TTOT,I1,I2,NAME(I1),NAME(I2),
      &        KSTAR(I1),KSTAR(I2),ICASE,
      &        TTOT*TSTAR,ZM01,ZM02,ZM1,ZM2,
-     &        ASPN(I1),ASPN(I2),QR,XJSPIN1,XJSPIN2,SPNFAC,
-     &        VKICK, VK(1:3),
-     &        VESC,VDIS,R(IPAIR)/SEMI,EB,R(IPAIR),
-     &         X(1:3,I1)*RBAR, XDOT(1:3,I1)*VSTAR,
-     &         X(1:3,I2)*RBAR, XDOT(1:3,I2)*VSTAR
- 310       FORMAT (A15,' TIME[NB] I12 N12 K12 ',
+     &        AS1,AS2,QR,XJSPIN1,XJSPIN2,SPNFAC,
+     &        VKICK,VK(1),VK(2),VK(3),
+     &        VESC,VDIS,RSEMI,EB,RIJ,
+     &        (X(K,I1)*RBAR,K=1,3),(XDOT(K,I1)*VSTAR,K=1,3),
+     &        (X(K,I2)*RBAR,K=1,3),(XDOT(K,I2)*VSTAR,K=1,3)
+  310     FORMAT (A15,' TIME[NB] I12 N12 K12 ',
      &        1P,E17.9,4I10,3I4,' TIME[Myr] M012[M*] M12[M*] ',
      &        5E13.5,' ASPN12,QR,XJSPIN12,SPNFAC ',6E13.5,
      &        ' VKICK GW[km/s] (V,vx,vy,vz)',4E13.5,
      &        ' VESC[km/s] VDIS[km/s] R/SEMI EB R ',5E13.5,
      &        ' X1(1:3)[pc] V1(1:3)[km/s] X2(1:3)[pc] V2(1:3)[km/s] ',
      &        12E13.5)
- 
-         NBKICK = NBKICK + 1
-
-      ENDIF
-
-      
-            
-      I = I2           
-      VI2 = 0.0
-      VF2 = 0.0
-*      CALL JPRED(I,TIME,TIME)
+          WRITE (6,320)  TTOT,NAME(IH),NAME(IL),KSTAR(IH),KSTAR(IL),
+     &        IPATH,KOPT,bhspinfl,ZMH,ZML,CHI1,CHI2,
+     &        CTH1,CTH2,DPHI,PHASE,QR,ETA,
+     &        VM,VPERP,VPAR,VFIT,VKICK,ZMF,CHIF,DMGW*ZMBAR
+  320     FORMAT (' GW remnant:    TIME[NB] NAM12 K12 ',
+     &        1P,E17.9,2I10,2I4,' PATH KICKTYPE BHSPINFL ',3I4,
+     &        ' M12[M*] ',2E15.7,' CHI12 ',2E13.5,
+     &        ' COSTH12 DPHI PHASE ',4E13.5,' Q ETA ',2E13.5,
+     &        ' VM VPERP VPAR VFIT VKICK[km/s] ',5E13.5,
+     &        ' MF[M*] CHIF DM[M*] ',E15.7,2E13.5)
+          NBKICK = NBKICK + 1
+      END IF
+*
+*       Spin of the remnant on both bodies (one of them becomes the
+*       ghost of the merger in the calling routine).
+      ASPN(I1) = CHIF
+      ASPN(I2) = CHIF
+*
+*       Add the kick to both bodies and book the kinetic energy.
+      DETMP = 0.D0
+      I = I2
+      VI2 = 0.D0
+      VF2 = 0.D0
       DO 10 K = 1,3
           VI2 = VI2 + XDOT(K,I)**2
           XDOT(K,I) = XDOT(K,I) + VK(K)/VSTAR
           X0DOT(K,I) = XDOT(K,I)
           VF2 = VF2 + XDOT(K,I)**2
- 10   CONTINUE
-*     Modify energy loss due to increased velocity of single particle.
-      DETMP = - 0.5*BODY(I)*(VF2 - VI2)
-
-      I = I1            
-      VI2 = 0.0
-      VF2 = 0.0
-*     CALL JPRED(I,TIME,TIME)
+   10 CONTINUE
+      DETMP = DETMP - 0.5D0*BODY(I)*(VF2 - VI2)
+      I = I1
+      VI2 = 0.D0
+      VF2 = 0.D0
       DO 11 K = 1,3
           VI2 = VI2 + XDOT(K,I)**2
           XDOT(K,I) = XDOT(K,I) + VK(K)/VSTAR
           X0DOT(K,I) = XDOT(K,I)
           VF2 = VF2 + XDOT(K,I)**2
- 11   CONTINUE
-*     Modify energy loss due to increased velocity of single particle.
-      DETMP = DETMP - 0.5*BODY(I)*(VF2 - VI2)
-
-
+   11 CONTINUE
+      DETMP = DETMP - 0.5D0*BODY(I)*(VF2 - VI2)
       ECDOT = ECDOT + DETMP
-      
-*     ks MPI communication
-*** removed the following call by M.A.S. Manuel Arca Sedda 12 Nov 2021
-*     call ksparmpi(K_store,K_real8,K_ECDOT,0,0,DETMP)
-
-
+*
       NKICK = NKICK + 1
-
-      
+*
       RETURN
 *
       END
 
 
-
-      
-
-      SUBROUTINE GWKICKS(m1, m2, a1, a2, q, cosa, cosb, cosg,
-     &  vkick,mfina,sfina)
-      
-******* CALCULATION OF KICKS ACCORDING TO CAMPANELLI, LOUSTO, ZLOCHOWER, ETC.. SEE ARCA SEDDA ET AL (2020) ***************
-      REAL *8 m1, m2, a1, a2, q, cosa, cosb, cosg
-      REAL *8 sina,sinb,sing
-      REAL *8 a2par,a2per1,a2per2
-      REAL *8 a1par,a1per1,a1per2
-      REAL *8 Deltapar,Deltaper1,Deltaper2,Deltaper
-      REAL *8 dir1,pm,dir2,dir
-      REAL *8 SEpar, PHI, PHI1, A, B, H, XI
-      REAL *8 V11, VA, VB, VC, ETA, VM, VPER
-      REAL *8 VTER,SPPE,VPAR,vkiper1,vkiper2,vkipar,vkick
-      REAL *8 rnd
-      REAL *8 mfina, sfina
-      
-      PARAMETER(M_PI=3.1415)
-      
-      sina = sin(acos(cosa))
-      sinb = sin(acos(cosb))
-      sing = sin(acos(cosg))
-      
-      
-      a2par = a2 * cosg
-      a2per1= a2 * sing 
-      a2per2= 0.0
-      
-      a1par = a1 * cosb
-      a1per1= a1 * sinb*cosa
-      a1per2= a1 * sinb*sina
-      
-      Deltapar  = (m1+m2)*(m1+m2) / (1+q) * (a2par  - q*a1par)
-      Deltaper1 = (m1+m2)*(m1+m2) / (1+q) * (a2per1 - q*a1per1)
-      Deltaper2 = (m1+m2)*(m1+m2) / (1+q) * (a2per2 - q*a1per2)
-      
-      Deltaper  = sqrt(Deltaper1*Deltaper1 + Deltaper2*Deltaper2)
-
-      CALL RANDOM_NUMBER(rnd)
-      dir1 = rnd
-      CALL RANDOM_NUMBER(rnd)
-      pm   = 1.-2.*rnd
-      dir2 = abs(pm)/pm * sqrt(1.-dir1*dir1)
-      dir  = sqrt(dir1*dir1 + dir2*dir2)
-      
-      
-      SEpar = 2.*(a2par + q*q*a1par)/((1.+q)*(1.+q))
-      
-      
-      PHI = (Deltaper1*dir1 + Deltaper2*dir2)/(Deltaper * dir)
-      CALL RANDOM_NUMBER(rnd)
-      PHI1= 2.*M_PI*rnd
-      A = 1.2E4 ! km/s  
-      B = -0.93 ! adim
-      H = 6.9E3 !km/s
-      XI= 145.*M_PI/180. !degrees 
-      V11 = 3677.76 ! km/s
-      VA  = 2481.21 ! km/s
-      VB  = 1792.45 ! km/s
-      VC  = 1506.52 ! km/s
-      
-      ETA= q/((1.+q)*(1.+q)) !asimmetric mass ratio
-      
-      
-      VM   = A*ETA*ETA*sqrt(1.-4.*ETA)*(1.+B*ETA)      
-      
-      VPER = H*ETA*ETA/(1.+q) * (a2par - q*a1par)
-      
-      VTER = V11 + VA*SEpar + VB*SEpar*SEpar + VC*SEpar*SEpar*SEpar
-      SPPE = sqrt((a2per1 - q*a1per1)*(a2per1 - q*a1per1)
-     &       + (a2per2 - q*a1per2)*(a2per2 - q*a1per2))*cos(PHI-PHI1)
-      VPAR = 16.*ETA*ETA/(1.+q) * VTER * SPPE
-      
-      vkiper1 = VM + VPER*cos(XI)
-      vkiper2 = VPER*sin(XI)
-      vkipar  = VPAR
-      
-      vkick = sqrt(vkiper1*vkiper1 + vkiper2*vkiper2 + vkipar*vkipar)
-
-      mfina = 0.0
-      sfina = 0.0
-      
-      CALL bbh_final_mass_non_precessing_UIB2016(m1,m2,a1,a2,mfina)
-      CALL bbh_final_spin_non_precessing_UIB2016(m1,m2,
-     &                               a1par,a2par,sfina)
+      REAL*8 FUNCTION KGWMAS(ZM1,ZM2,CHI1,CHI2)
+*
+*
+*       Remnant mass of two black holes with aligned spins.
+*       ----------------------------------------------------
+*
+*       Jimenez-Forteza et al. 2017, PRD 95, 064024 (UIB2016 v2):
+*       radiated energy of Eq. (28) with the coefficients of Tables
+*       VII-X at the precision of LALSuite (nrutils.py).
+*       ZM1 >= ZM2 in any one unit, CHI1 and CHI2 the dimensionless
+*       spin components along the orbital angular momentum, CHI1 of
+*       the heavier hole. Returns the remnant mass in that unit.
+*
+      IMPLICIT REAL*8 (A-H,O-Z)
+      REAL*8  B10,B20,B30,B50,A2,A3,A4,B1,B2,B3,B5
+      REAL*8  F10,F11,F20,F21,F30,F31,F50,F51
+      REAL*8  D10,D11,D20,D30,D31
+      PARAMETER (B10=0.346D0,B20=0.211D0,B30=0.128D0,B50=-0.212D0)
+      PARAMETER (A2=0.5609904135313374D0,A3=-0.84667563764404D0,
+     &           A4=3.145145224278187D0)
+      PARAMETER (B1=-0.2091189048177395D0,B2=-0.19709136361080587D0,
+     &           B3=-0.1588185739358418D0,B5=2.9852925538232014D0)
+      PARAMETER (F20=4.271313308472851D0,F30=31.08987570280556D0,
+     &           F50=1.5673498395263061D0,F10=1.8083565298668276D0,
+     &           F21=0.D0)
+      PARAMETER (D10=-0.09803730445895877D0,D11=-3.2283713377939134D0,
+     &           D20=0.01118530335431078D0,D30=-0.01978238971523653D0,
+     &           D31=-4.91667749015812D0)
+      PARAMETER (F11=15.738082204419655D0,F31=-243.6299258830685D0,
+     &           F51=-0.5808669012986468D0)
+*
+*
+      ZM = ZM1 + ZM2
+      ETA = MIN(ZM1*ZM2/ZM**2,0.25D0)
+      ETA2 = ETA*ETA
+      ETA3 = ETA2*ETA
+      ETA4 = ETA2*ETA2
+*       Effective spin, spin difference and sqrt(1 - 4 eta).
+      SHAT = (CHI1*ZM1**2 + CHI2*ZM2**2)/(ZM1**2 + ZM2**2)
+      DCHI = CHI1 - CHI2
+      S14 = SQRT(MAX(1.D0 - 4.D0*ETA,0.D0))
+*
+      E0 = (1.D0 - 2.D0/3.D0*SQRT(2.D0))*ETA + A2*ETA2 + A3*ETA3 +
+     &     A4*ETA4
+      E1 = B10*B1*SHAT*(F10 + F11*ETA +
+     &     (16.D0 - 16.D0*F10 - 4.D0*F11)*ETA2)
+      E2 = B20*B2*SHAT**2*(F20 + F21*ETA +
+     &     (16.D0 - 16.D0*F20 - 4.D0*F21)*ETA2)
+      E3 = B30*B3*SHAT**3*(F30 + F31*ETA +
+     &     (16.D0 - 16.D0*F30 - 4.D0*F31)*ETA2)
+      E5 = B50*B5*SHAT*(F50 + F51*ETA +
+     &     (16.D0 - 16.D0*F50 - 4.D0*F51)*ETA2)
+      ERAD = E0*(1.D0 + E1 + E2 + E3)/(1.D0 + E5) +
+     &       D10*S14*ETA2*(1.D0 + D11*ETA)*DCHI +
+     &       D30*SHAT*S14*ETA*(1.D0 + D31*ETA)*DCHI +
+     &       D20*ETA3*DCHI**2
+      KGWMAS = ZM*(1.D0 - ERAD)
+*
+      RETURN
+*
+      END
 
 
-      
-      END SUBROUTINE
-
-      
-!      FUNCTION pow(A,B)
-!      REAL *8 power
-!      power = A**B     
-!      END FUNCTION POW
-      
-
-
-      SUBROUTINE bbh_UIBfits_setup(mbh1, mbh2,
-     &     chibh1, chibh2, out)
-      REAL *8 m1, m2, chi1, chi2, m, msq, m1sq, m2sq
-      REAL *8 eta, eta2, eta3, eta4
-      REAL *8 S1, S2,Stot, Shat, Shat2, Shat3, Shat4
-      REAL *8 chidiff, chidiff2, sqrt2, sqrt3, sqrt1m4eta
-      REAL *8 out(15)
-      REAL *8 mbh1,mbh2,chibh1,chibh2
-      
-
-      m1 = mbh1
-      m2 = mbh2
-      chi1=chibh1
-      chi2=chibh2
-
-      IF(m2.GT.m1)THEN
-         m2 = mbh1
-         chi2 = chibh1
-         m1 = mbh2
-         chi1 = chibh2
-      ENDIF
-
-      m    = m1+m2
-      
-      msq  = m*m
-      m1sq = m1*m1
-      m2sq = m2*m2
-      
-      eta  = m1*m2/msq
-      if(eta>0.25)eta = min(eta,0.25d0)
-      if(eta<0.0) eta = 0.0
-      
-      eta2 = eta*eta
-      eta3 = eta2*eta
-      eta4 = eta2*eta2
-      
-!     spin variables (in m = 1 units)
-      S1    = chi1*m1sq/msq     !# spin angular momentum 1
-      S2    = chi2*m2sq/msq     !# spin angular momentum 2
-      Stot  = S1+S2             !# total spin
-      Shat  = (chi1*m1sq+chi2*m2sq)/(m1sq+m2sq) !# effective spin, = msq*Stot/(m1sq+m2sq)
-      Shat2 = Shat*Shat
-      Shat3 = Shat2*Shat
-      Shat4 = Shat2*Shat2
-      
-      chidiff  = chi1 - chi2
-      chidiff2 = chidiff*chidiff
-      
-!    # typical squareroots and functions of eta
-      sqrt2 = 2.**0.5
-      sqrt3 = 3.**0.5
-      
-      sqrt1m4eta = (1. - 4.*eta**0.5)
-      
-      out(1) = m
-      out(2) = eta
-      out(3) = eta2
-      out(4) = eta3
-      out(5) = eta4
-      out(6) = Stot
-      out(7) = Shat
-      out(8) = Shat2
-      out(9) = Shat3
-      out(10) = Shat4
-      out(11) = chidiff
-      out(12) = chidiff2
-      out(13) = sqrt2
-      out(14) = sqrt3
-      out(15) = sqrt1m4eta
-      
-
-      END SUBROUTINE
-
-
-
-
-      SUBROUTINE bbh_final_mass_non_precessing_UIB2016(m1, m2,
-     &                                     chi1, chi2,mfin)
-
-!## double Functions::bbh_final_mass_non_precessing_UIB2016(double m1, double m2, double chi1, double chi2, string version){
-
-
-      REAL *8 out(15)
-      REAL *8 m1,m2,chi1,chi2,mfina
-      REAL *8 m, eta, eta2, eta3, eta4
-      REAL *8 Stot, Shat, Shat2, Shat3, Shat4
-      REAL *8 chidiff, chidiff2, sqrt2, sqrt3, sqrt1m4eta 
-      REAL *8 b10, b20, b30, b50
-      REAL *8 a2, a3, a4, b1, b2, b3, b5
-      REAL *8 f20, f30, f50, f10, f21
-      REAL *8 d10, d11, d20, d30, d31, f11, f31, f51
-      REAL *8 Erad, Mf, mfin
-      REAL *8 Erad1, Erad2, Erad3, Erad4, Erad5, Erad6, Erad7, Erad8
-      REAL *8 Erad_den, Erad_num
- 
-
-      out(1) = 0.0
-      out(2) = 0.0
-      out(3) = 0.0
-      out(4) = 0.0
-      out(5) = 0.0
-      out(6) = 0.0
-      out(7) = 0.0
-      out(8) = 0.0
-      out(9) = 0.0
-      out(10) =0.0
-      out(11) =0.0
-      out(12) =0.0
-      out(13) =0.0
-      out(14) =0.0
-      out(15) =0.0
-      
-      CALL bbh_UIBfits_setup(m1, m2, chi1, chi2, out)
-
-      m          = out(1)
-      eta        = out(2)
-      eta2       = out(3)
-      eta3       = out(4)
-      eta4       = out(5)
-      Stot       = out(6)
-      Shat       = out(7)
-      Shat2      = out(8)
-      Shat3      = out(9)
-      Shat4      = out(10)
-      chidiff    = out(11) 
-      chidiff2   = out(12)
-      sqrt2      = out(13)
-      sqrt3      = out(14)
-      sqrt1m4eta = out(15)
-
-     
-     
-!# rational-function Pade coefficients (exact) from Eq. (22) of 1611.00332v2
-      b10 = 0.346;
-      b20 = 0.211;
-      b30 = 0.128;
-      b50 = -0.212;
-!     # fit coefficients from Tables VII-X of 1611.00332v2
-!     # values at increased numerical precision copied from
-!     # https://git.ligo.org/uib-papers/finalstate2016/blob/master/LALInference/EradUIB2016v2_pyform_coeffs.txt
-!     # git commit f490774d3593adff5bb09ae26b7efc6deab76a42
-      a2 = 0.5609904135313374;
-      a3 = -0.84667563764404;
-      a4 = 3.145145224278187;
-      b1 = -0.2091189048177395;
-      b2 = -0.19709136361080587;
-      b3 = -0.1588185739358418;
-      b5 = 2.9852925538232014;
-      f20 = 4.271313308472851;
-      f30 = 31.08987570280556;
-      f50 = 1.5673498395263061;
-      f10 = 1.8083565298668276;
-      f21 = 0.;
-      d10 = -0.09803730445895877;
-      d11 = -3.2283713377939134;
-      d20 = 0.01118530335431078;
-      d30 = -0.01978238971523653;
-      d31 = -4.91667749015812;
-      f11 = 15.738082204419655;
-      f31 = -243.6299258830685;
-      f51 = -0.5808669012986468;
-      
-
-      Erad1=((1. - 2.0/3.0*sqrt2)*eta + a2*eta2 + a3*eta3 + a4*eta4)
-      Erad2=b10*b1*Shat*(f10 + f11*eta + (16. - 16.*f10 - 4.*f11)*eta2)
-      Erad3=b20*b2*Shat2*(f20 + f21*eta + (16. - 16.*f20 - 4.*f21)*eta2)
-      Erad4=b30*b3*Shat3*(f30 + f31*eta + (16. - 16.*f30 - 4.*f31)*eta2)
-      Erad5=b50*b5*Shat*(f50 + f51*eta + (16. - 16.*f50 - 4.*f51)*eta2)
-      Erad6=d10*sqrt1m4eta*eta2*(1. + d11*eta)*chidiff
-      Erad7=d30*Shat*sqrt1m4eta*eta*(1. + d31*eta)*chidiff
-      Erad8=d20*eta3*chidiff2
-      
-      Erad_num = (Erad1 * ( 1.d0 + Erad2 + Erad3 + Erad4 ))
-      Erad_den = (1. + Erad5)
-      
-      Erad = Erad_num / Erad_den + Erad6 + Erad7 + Erad8 
-
-      
-!     # Convert to actual final mass
-      Mf = m*(1.-Erad);
-      mfin = Mf;
-
-
-
-      END SUBROUTINE
-
-
-      SUBROUTINE bbh_final_spin_non_precessing_UIB2016(m1, m2,
-     &                                              chi1, chi2,sfin)
-  
-!     # double Functions::bbh_final_spin_non_precessing_UIB2016(double m1, double m2, double chi1, double chi2, string version){
-  
-      REAL *8 out(15)
-
-      REAL *8 m, eta, eta2, eta3, eta4, m1, m2, chi1, chi2
-      REAL *8 sfina, Stot, Shat, Shat2, Shat3, Shat4
-      REAL *8 chidiff, chidiff2, sqrt2, sqrt3, sqrt1m4eta
-
-      REAL *8 sfin
-      REAL *8 a20, a30, a50, b10, b20, b30, b50
-
-      REAL *8 a2, a3, a5, b1, b2, b3, b5
-      REAL *8 f21, f31, f50, f11, f52
-      REAL *8 d10, d11, d20, d30, d31, f12, f22, f32, f51
-      REAL *8 Lorb, chif
-      REAL *8 Lorb_num,Lorb_den,Lorb4_pre,Lorb4_ins
-      REAL *8 Lorb1,Lorb2,Lorb3,Lorb4,Lorb5,Lorb6,Lorb7
-       
-
-      out(1) = 0.0
-      out(2) = 0.0
-      out(3) = 0.0
-      out(4) = 0.0
-      out(5) = 0.0
-      out(6) = 0.0
-      out(7) = 0.0
-      out(8) = 0.0
-      out(9) = 0.0
-      out(10) =0.0
-      out(11) =0.0
-      out(12) =0.0
-      out(13) =0.0
-      out(14) =0.0
-      out(15) =0.0
-      
-
-      CALL bbh_UIBfits_setup(m1, m2, chi1, chi2, out)
-
-      m          = out(1);
-      eta        = out(2);
-      eta2       = out(3);
-      eta3       = out(4);
-      eta4       = out(5);
-      Stot       = out(6);
-      Shat       = out(7);
-      Shat2      = out(8);
-      Shat3      = out(9);
-      Shat4      = out(10);
-      chidiff    = out(11); 
-      chidiff2   = out(12); 
-      sqrt2      = out(13);
-      sqrt3      = out(14);
-      sqrt1m4eta = out(15);
-      
-!     # rational-function Pade coefficients (exact) from Eqs. (7) and (8) of 1611.00332v2
-      a20 = 5.24;
-      a30 = 1.3;
-      a50 = 2.88;
-      b10 = -0.194;
-      b20 = 0.0851;
-      b30 = 0.00954;
-      b50 = -0.579;
-!     # fit coefficients from Tables I-IV of 1611.00332v2
-!     # values at increased numerical precision copied from
-!     # https://git.ligo.org/uib-papers/finalstate2016/blob/master/LALInference/FinalSpinUIB2016v2_pyform_coeffs.txt
-!     # git commit f490774d3593adff5bb09ae26b7efc6deab76a42
-      a2 = 3.8326341618708577;
-      a3 = -9.487364155598392;
-      a5 = 2.5134875145648374;
-      b1 = 1.0009563702914628;
-      b2 = 0.7877509372255369;
-      b3 = 0.6540138407185817;
-      b5 = 0.8396665722805308;
-      f21 = 8.77367320110712;
-      f31 = 22.830033250479833;
-      f50 = 1.8804718791591157;
-      f11 = 4.409160174224525;
-      f52 = 0.;
-      d10 = 0.3223660562764661;
-      d11 = 9.332575956437443;
-      d20 = -0.059808322561702126;
-      d30 = 2.3170397514509933;
-      d31 = -3.2624649875884852;
-      f12 = 0.5118334706832706;
-      f22 = -32.060648277652994;
-      f32 = -153.83722669033995;
-      f51 = -4.770246856212403;
-      
-      Lorb_num = (2.*sqrt3*eta + a20*a2*eta2 + a30*a3*eta3)
-      Lorb_den = (1. + a50*a5*eta)
-      
-      Lorb1=b10*b1*Shat*(f11*eta+f12*eta2+(64.-16.*f11-4.*f12)*eta3)
-      Lorb2=b20*b2*Shat2*(f21*eta+f22*eta2+(64.-16.*f21-4.*f22)*eta3)
-      Lorb3=b30*b3*Shat3*(f31*eta+f32*eta2+(64.-16.*f31-4.*f32)*eta3)
-      Lorb4_pre = b50*b5*Shat
-      Lorb4_ins = (64.-64.*f50-16.*f51-4.*f52)
-      Lorb4=Lorb4_pre*(f50+f51*eta+f52*eta2+Lorb4_ins*eta3)
-      Lorb5=d10*sqrt1m4eta*eta2*(1. + d11*eta)*chidiff
-      Lorb6=d30*Shat*sqrt1m4eta*eta3*(1. + d31*eta)*chidiff
-      Lorb7=d20*eta3*chidiff2
-      
-      Lorb = Lorb_num/Lorb_den
-      Lorb = Lorb + (Lorb1+Lorb2+Lorb3)/(1.0+Lorb4)
-      Lorb = Lorb +Lorb5+Lorb6+Lorb7
-      
-      
-!     # Convert to actual final spin      
-      chif = Lorb + Stot;
-      
-      sfin = chif;
-      
-      
-      
-      END SUBROUTINE
+      REAL*8 FUNCTION KGWSPN(Q,CHI1,CHI2,CTH1,CTH2,CT12)
+*
+*
+*       Remnant spin of two black holes with generic spins.
+*       ----------------------------------------------------
+*
+*       Hofmann, Barausse & Rezzolla 2016, ApJ 825, L19: Eq. (16)
+*       with n_M = 3, n_J = 4 (their Table of coefficients) and the
+*       angles of Eq. (18).
+*       Q = m2/m1 <= 1, CHI1 the spin magnitude of the heavier hole,
+*       CTH1, CTH2 the cosines of the angles between the spins and
+*       the orbital angular momentum, CT12 the cosine of the angle
+*       between the spins. Returns the dimensionless spin magnitude.
+*
+      IMPLICIT REAL*8 (A-H,O-Z)
+      REAL*8  HK(4,5),XI
+      PARAMETER (XI=0.474046D0)
+      SAVE  HK
+*       HK(I,J) multiplies eta**I * a_eff**(J-1); HK(1,1) follows
+*       from the spin 0.68646 of equal masses without spin.
+      DATA  ((HK(I,J),J=1,5),I=1,4) /
+     &    0.D0,      3.39221D0,  4.48865D0, -5.77101D0, -13.0459D0,
+     &    35.1278D0, -72.9336D0, -86.0036D0, 93.7371D0,  200.975D0,
+     &   -146.822D0, 387.184D0,  447.009D0, -467.383D0, -884.339D0,
+     &    223.911D0, -648.502D0, -697.177D0, 753.738D0,  1166.89D0 /
+*
+*
+      HK(1,1) = 16.D0*(0.68646D0 - HK(2,1)/64.D0 - HK(3,1)/256.D0 -
+     &          HK(4,1)/1024.D0 - 0.5D0*SQRT(3.D0))
+      ETA = Q/(1.D0 + Q)**2
+*       Angles with the correction of Eq. (18).
+      TH1 = ACOS(MIN(MAX(CTH1,-1.D0),1.D0))
+      TH2 = ACOS(MIN(MAX(CTH2,-1.D0),1.D0))
+      C1 = COS(TH1 + 0.024D0*SIN(TH1))
+      C2 = COS(TH2 + 0.024D0*SIN(TH2))
+      ATOT = (CHI1*C1 + CHI2*C2*Q**2)/(1.D0 + Q)**2
+      AEFF = ATOT + XI*ETA*(CHI1*C1 + CHI2*C2)
+      AEFF = MIN(MAX(AEFF,-1.D0),1.D0)
+*       Energy and angular momentum at the innermost stable orbit.
+      Z1 = 1.D0 + (1.D0 - AEFF**2)**(1.D0/3.D0)*
+     &     ((1.D0 + AEFF)**(1.D0/3.D0) + (1.D0 - AEFF)**(1.D0/3.D0))
+      Z2 = SQRT(3.D0*AEFF**2 + Z1**2)
+      RISCO = 3.D0 + Z2 - SIGN(1.D0,AEFF)*
+     &        SQRT(MAX((3.D0 - Z1)*(3.D0 + Z1 + 2.D0*Z2),0.D0))
+      EISCO = SQRT(1.D0 - 2.D0/(3.D0*RISCO))
+      ZLISCO = 2.D0/(3.D0*SQRT(3.D0))*
+     &         (1.D0 + 2.D0*SQRT(3.D0*RISCO - 2.D0))
+      SK = 0.D0
+      DO 20 I = 1,4
+          DO 10 J = 1,5
+              SK = SK + HK(I,J)*ETA**I*AEFF**(J-1)
+   10     CONTINUE
+   20 CONTINUE
+      ELL = ABS(ZLISCO - 2.D0*ATOT*(EISCO - 1.D0) + SK)
+      CHIF = CHI1**2 + CHI2**2*Q**4 + 2.D0*CHI1*CHI2*Q**2*CT12 +
+     &       2.D0*(CHI1*C1 + CHI2*Q**2*C2)*ELL*Q + (ELL*Q)**2
+      CHIF = SQRT(MAX(CHIF,0.D0))/(1.D0 + Q)**2
+      KGWSPN = MIN(CHIF,1.D0)
+*
+      RETURN
+*
+      END

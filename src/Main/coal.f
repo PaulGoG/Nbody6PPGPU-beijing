@@ -103,14 +103,13 @@
       end if
 
 
-***** GW KICK CALL -- introduced by Manuel Arca Sedda on July 2021 ****
+*       Recoil, radiated mass and spin of a merged compact pair
+*       (introduced by Manuel Arca Sedda, July 2021; the radiated
+*       mass of two black holes joins the mass loss below).
+      DMGW = 0.0D0
       IF (KSTAR(I1).GE.13 .AND. KSTAR(I2).GE.13)THEN
-         if(rank.eq.0)then
-            WRITE(6,*)"CALCULATING RELATIVISTIC KICKS IN COAL.F"
-         endif
-         CALL KICKGW(I1,I2,kicktype)
+         CALL KICKGW(I1,I2,kicktype,2,DMGW)
       ENDIF
-***********************
 
 
 *
@@ -211,7 +210,7 @@
       else if(KSTAR(I2).eq.14.and.KSTAR(I1).lt.10) then 
           ZMNEW = (FctorCl*BODY(I1) + BODY(I2))
       else
-          ZMNEW = (MASS(1) + MASS(2))/ZMBAR
+          ZMNEW = (MASS(1) + MASS(2))/ZMBAR - DMGW
       end if
       DM = ZM - ZMNEW
 
