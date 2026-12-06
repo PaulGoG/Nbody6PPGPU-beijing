@@ -292,7 +292,8 @@ the same source as `v2026.07.6`).
   from `RAN2`, whose state is part of the common dump, so a restart repeats them. The remnant spin was the
   aligned-spin fit of Jiménez-Forteza et al. 2017 (DOI 10.1103/PhysRevD.95.064024) with `1 − 4 η^(1/2)` in place
   of `(1 − 4η)^(1/2)`; it is the fit for generic spins of Hofmann, Barausse & Rezzolla 2016
-  (DOI 10.3847/2041-8205/825/2/L19; n_M = 3, n_J = 4). The remnant mass was computed from the spin magnitudes,
+  (DOI 10.3847/2041-8205/825/2/L19; n_M = 3, n_J = 4, with the angle correction 0.024 that the paper fits with
+  its smaller coefficient set: a choice, worth at most the scatter of the fit). The remnant mass was computed from the spin magnitudes,
   with the same slip, and discarded; it is evaluated on the spin components along the orbital angular momentum
   and, for two black holes, returned to the calling routine as a mass loss, which `CMBODY` and `COAL` remove from
   the remnant with the corrections of any other mass loss (`FCORR`). Remnant mass and spin, and the six draws,
@@ -305,7 +306,11 @@ the same source as `v2026.07.6`).
   line, `GW remnant:`, gives the quantities of the fits with the heavier body first: masses, spins, the drawn
   angles, mass ratio, the three terms of the recoil, the remnant mass and spin, the radiated mass, the calling
   routine and the options `kicktype` and `bhspinfl`. In `mix.f` the call stands before the records of the new
-  star, so that `coll.13` holds the remnant mass and the mass lost.
+  star, so that `coll.13` holds the remnant mass and the mass lost. `READSE` stops on a `kicktype` outside
+  −2 to 1, which was read without a check and left the kick undefined. Not done: the kick direction is drawn
+  isotropically and not placed in the frame of the orbit (the fit puts its mass and in-plane spin terms in the
+  orbital plane), and the mass-loss route has been run for the merger of a pair, not for a merger inside a chain
+  or through `COAL`.
 - From upstream `dev`, cherry-picked with their authorship: supernova ghosts removed from neighbour and
   perturber lists in `mdot.F`, ghost guards in `coal.f`, `chterm.f`, `expel.f`, `expel2.f`; `lagr.f`
   cumulative statistics and initialised radii under KZ(8) = 0; the Eggleton IMF exponent in `imf2.f`; HDF5

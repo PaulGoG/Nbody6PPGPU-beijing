@@ -113,6 +113,7 @@
       ELSE IF (KOPT.EQ.-1) THEN
           VKICK = 1.0D4
       ELSE
+*       KOPT = -2 (READSE stops on a value outside -2 to 1).
           VKICK = 0.D0
       END IF
 *
@@ -308,7 +309,10 @@
 *
 *       Hofmann, Barausse & Rezzolla 2016, ApJ 825, L19: Eq. (16)
 *       with n_M = 3, n_J = 4 (their Table of coefficients) and the
-*       angles of Eq. (18).
+*       angles of Eq. (18). The paper fits the angle correction
+*       0.024 with its n_M = 1, n_J = 2 coefficients; its use with
+*       the larger table is a choice made here (it moves the spin
+*       by at most the scatter of the fit, 0.006).
 *       Q = m2/m1 <= 1, CHI1 the spin magnitude of the heavier hole,
 *       CTH1, CTH2 the cosines of the angles between the spins and
 *       the orbital angular momentum, CT12 the cosine of the angle

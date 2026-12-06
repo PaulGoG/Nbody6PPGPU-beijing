@@ -367,6 +367,13 @@ C      end if
      * 4D11.2,/,10X,' EPSNOV, EDDFAC, GAMM1=',3D11.2,/)
       write(6,50)fctorcl
  50   FORMAT(10X,' COLL PARAMS: FactorCl=',1P,D11.2,/)
+*       The recoil option of KICKGW: -2 none, -1 test, 0 fit in q, 1 fits.
+      IF (kicktype.LT.-2.OR.kicktype.GT.1) THEN
+          WRITE (6,57)  kicktype
+ 57       FORMAT (/,5X,'FATAL ERROR!   KICKTYPE =',I6,
+     &            '  IS NOT ONE OF -2, -1, 0, 1',/)
+          STOP
+      END IF
 *             write(nml=insse,unit=6)
 *             write(nml=incoll,unit=6)
           end if
