@@ -269,9 +269,13 @@
      &   ' A_EIN, TORB, TGR(PM)=',3E13.5)
               KSTAR(I) = KSTGW
            END IF 
+*       Hand-off record at each rung of the frequency ladder (GWLADD).
+           CALL GWLADD(IPAIR,1)
 *       Coalescence if PERI < 25 R_SCHW or the decay time is below one period.
             SEPMRG = 2.5D1*RSCHW
             IF(DABS(QPERI).LT.SEPMRG.OR.TGR.LT.TORB) THEN
+*       Hand-off record of the state the merger starts from.
+              CALL GWHAND(IPAIR,2,0,0.0D0)
               PRINT *,'COLL DUE TO GW UNPERT QPERI CLIGHT RSCH', 
      &                QPERI, CLIGHT, RSCHW 
               IPHASE = -1

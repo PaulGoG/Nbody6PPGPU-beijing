@@ -70,6 +70,7 @@
       FILE(44) = 'hinc.44   '
       FILE(45) = 'mbh.45    '
       FILE(46) = 'mbhnb.46  '
+      FILE(47) = 'gwhand.47 '
       FILE(54) = 'close.54  '
       FILE(55) = 'rpmax.55  '
       FILE(71) = 'cirdiag.71'
@@ -202,6 +203,9 @@
      &             ACCESS='APPEND')
       IF (KZ(24).EQ.1.OR.KZ(24).EQ.3)
      &OPEN (UNIT=46,STATUS=FILESTAT,FORM='FORMATTED',FILE=FILE(46),
+     &             ACCESS='APPEND')
+      IF (KZ273.EQ.3)
+     &OPEN (UNIT=47,STATUS=FILESTAT,FORM='FORMATTED',FILE=FILE(47),
      &             ACCESS='APPEND')
       IF (KZ(14).EQ.3)
      &OPEN (UNIT=52,STATUS=FILESTAT,FORM='FORMATTED',FILE=FILE(52),

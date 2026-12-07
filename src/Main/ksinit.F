@@ -327,6 +327,8 @@ c$$$          if(R(IPAIR).ge.1) call abort()
       KSLOW(IPAIR) = 1
 *       Start the GW accumulation of the new pair (KSINT, UNPERT).
       CALL GWRESET(IPAIR)
+*       No rung of the hand-off ladder written yet (GWLADD).
+      GWLAD(IPAIR) = 0.0D0
 *
 *       Check diagnostic output of new hard binary.
       IF (KZ(8).GT.0.AND.K.EQ.0) THEN

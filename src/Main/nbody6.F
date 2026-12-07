@@ -112,6 +112,11 @@
       END IF
 #endif
 *
+*       Ladder state of the hand-off records (not in the common dump).
+      DO 7 K = 1,KMAX
+          GWLAD(K) = 0.0D0
+    7 CONTINUE
+*
       IF (KSTART.EQ.1) THEN
 *
           TCRITP = TCRTP0

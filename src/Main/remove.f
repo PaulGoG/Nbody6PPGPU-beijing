@@ -132,6 +132,7 @@
           GWDA(JPAIR) = GWDA(JP1)
           GWDE(JPAIR) = GWDE(JP1)
           TGWCHK(JPAIR) = TGWCHK(JP1)
+          GWLAD(JPAIR) = GWLAD(JP1)
           SF(5,JPAIR) = SF(5,JP1)
           SF(6,JPAIR) = SF(6,JP1)
           SF(7,JPAIR) = SF(7,JP1)

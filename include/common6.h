@@ -83,3 +83,7 @@
 *       Massive black holes by name (KZ(24) = 1: one, = 3: a list).
       COMMON/IMBHS/  NIMBHS,NAMEBH(16)
 *
+*       Rungs of the frequency ladder written for a KS pair (GWLADD).
+*       Not in the common dump.
+      COMMON/GWHND/  GWLAD(KMAX)
+*
