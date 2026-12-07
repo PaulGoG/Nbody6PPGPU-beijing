@@ -320,6 +320,19 @@ C      end if
 *      ELSE IF(LEVEL.EQ.'D')THEN
       ELSE IF(LEVEL.EQ.'0')THEN
           PRINT*,' Run without stellar evolution'
+*       No option of the three groups is set or read under Level '0': with
+*       stellar evolution all of them would be zero, the recoil option of
+*       KICKGW among them (0 is the fit in q).
+          IF (KZ(19).GE.3) THEN
+              if(rank.eq.0) WRITE (6,58)  KZ(19)
+ 58           FORMAT (/,5X,'FATAL ERROR!   LEVEL = 0 WITH KZ(19) =',I3,
+     &                ':  STELLAR EVOLUTION NEEDS LEVEL A, B OR C',/)
+#if MPIINIT
+              CALL MPI_ABORT(MPI_COMM_WORLD,ierr)
+#else
+              STOP
+#endif
+          END IF
       ELSE
           PRINT*,' No SSE/BSE Level defined - STOP '
 #if MPIINIT
@@ -372,7 +385,11 @@ C      end if
           WRITE (6,57)  kicktype
  57       FORMAT (/,5X,'FATAL ERROR!   KICKTYPE =',I6,
      &            '  IS NOT ONE OF -2, -1, 0, 1',/)
+#if MPIINIT
+          CALL MPI_ABORT(MPI_COMM_WORLD,ierr)
+#else
           STOP
+#endif
       END IF
 *             write(nml=insse,unit=6)
 *             write(nml=incoll,unit=6)
