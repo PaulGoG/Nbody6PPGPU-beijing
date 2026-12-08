@@ -33,8 +33,11 @@
       LPNSTEP = 0
 *       A step backwards in time (KSPERI, KSMOD: DTAU < 0 at entry) is no
 *       check of the pair: GWHAND and GWLADD write no record during it.
-      KGWBCK = 0
-      IF (DTAU(IPAIR).LT.0.0D0) KGWBCK = 1
+*       KGWB0 keeps the mark of this call: a KSINT call nested in it
+*       (IMPACT, DECIDE, KSPERI) sets the common one for itself.
+      KGWB0 = 0
+      IF (DTAU(IPAIR).LT.0.0D0) KGWB0 = 1
+      KGWBCK = KGWB0
       call jpred(i,time,time)
 *
       CL2 = CLIGHT**2   
@@ -342,6 +345,7 @@
               KSTAR(I) = KSTGW
            END IF
 *       Hand-off record at each rung of the frequency ladder (GWLADD).
+           KGWBCK = KGWB0
            CALL GWLADD(IPAIR,0)
 *       Coalescence if PERI < 25 R_SCHW or the decay time is below one period
 *       (checked at every step, not only on steps that apply the decay).
