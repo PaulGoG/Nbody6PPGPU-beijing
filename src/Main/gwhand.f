@@ -15,17 +15,22 @@
 *       masses of I1 and I2; position and velocity of I1 with respect to
 *       I2 from U0 and UDOT (as RESOLV forms them); a (negative for a
 *       hyperbolic pair), e, the separation from U0 and R(IPAIR); for the
-*       c.m.: T0, X0, X0DOT, the acceleration 2 F and the jerk 6 FDOT at
-*       T0; the number of perturbers, GAMMA and KSLOW of the pair; the
-*       nearest body of the perturber list, or of the neighbour list of
-*       the c.m. when the pair has no perturber (list used: 1 or 2, none:
-*       0; its name, mass and distance from the c.m.); FLAD.
+*       c.m.: T0 + TOFF, X0, X0DOT, the acceleration 2 F and the jerk
+*       6 FDOT at T0; the number of perturbers, GAMMA and KSLOW of the
+*       pair; the nearest body of the perturber list, or of the neighbour
+*       list of the c.m. when the pair has no perturber (list used: 1 or
+*       2, none: 0; its name, mass and distance from the c.m., from the
+*       positions as stored, not predicted to the time of the record);
+*       FLAD. KSINT writes no record from a step backwards in time
+*       (KSPERI, KSMOD).
 *
       INCLUDE 'common6.h'
       REAL*8  GHU(4),GHV(4),GHA(3,4),GHQ(3),GHQD(3),FLAD
 *
 *
       IF (rank.NE.0) RETURN
+*       No record from a KSINT call that steps backwards (KSPERI, KSMOD).
+      IF (KGWBCK.EQ.1) RETURN
 *
       I1 = 2*IPAIR - 1
       I2 = I1 + 1
@@ -94,7 +99,7 @@
       WRITE (47,10)  KIND, KLAD, TIME+TOFF, NAME(I1), NAME(I2), NAME(I),
      &               KSTAR(I1), KSTAR(I2), KSTAR(I), BODY(I1), BODY(I2),
      &               (GHQ(K),K=1,3), (GHQD(K),K=1,3), GHSEMI, GHECC,
-     &               GHR, R(IPAIR), T0(I), (X0(K,I),K=1,3),
+     &               GHR, R(IPAIR), T0(I)+TOFF, (X0(K,I),K=1,3),
      &               (X0DOT(K,I),K=1,3), (2.0D0*F(K,I),K=1,3),
      &               (6.0D0*FDOT(K,I),K=1,3), LIST(1,I1), GAMMA(IPAIR),
      &               KSLOW(IPAIR), LGHP, NMGHP, GHMP, GHRP, FLAD
@@ -115,7 +120,8 @@
 *
 *       Rungs: f22 = 2 f_orb = 1e-4, 1e-3, 1e-2, 0.1, 1 and 10 Hz. A bound
 *       compact pair gets a record (GWHAND) at the first check at which
-*       it stands on more rungs than GWLAD(IPAIR) counts. GWLAD is zero
+*       it stands on more rungs than GWLAD(IPAIR) counts: one record, of
+*       the highest rung reached, also when several were passed at once. GWLAD is zero
 *       for a new pair (KSINIT, KSIN2), moves with the pair (REMOVE,
 *       REMOVE_KS) and is not in the common dump: after a restart, and
 *       after a new regularization, the present rung is written again.
@@ -128,6 +134,8 @@
 *
 *
       IF (H(IPAIR).GE.0.0D0) RETURN
+*       No rung is counted during a step backwards (KSPERI, KSMOD).
+      IF (KGWBCK.EQ.1) RETURN
 *
       I = N + IPAIR
       GHSEMI = -0.5D0*BODY(I)/H(IPAIR)

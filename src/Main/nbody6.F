@@ -116,6 +116,7 @@
       DO 7 K = 1,KMAX
           GWLAD(K) = 0.0D0
     7 CONTINUE
+      KGWBCK = 0
 *
       IF (KSTART.EQ.1) THEN
 *

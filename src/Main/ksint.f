@@ -31,6 +31,10 @@
       I = N + IPAIR
       IPHASE = 0
       LPNSTEP = 0
+*       A step backwards in time (KSPERI, KSMOD: DTAU < 0 at entry) is no
+*       check of the pair: GWHAND and GWLADD write no record during it.
+      KGWBCK = 0
+      IF (DTAU(IPAIR).LT.0.0D0) KGWBCK = 1
       call jpred(i,time,time)
 *
       CL2 = CLIGHT**2   

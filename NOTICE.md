@@ -311,6 +311,29 @@ the same source as `v2026.07.6`).
   isotropically and not placed in the frame of the orbit (the fit puts its mass and in-plane spin terms in the
   orbital plane), and the mass-loss route has been run for the merger of a pair, not for a merger inside a chain
   or through `COAL`.
+- `gwhand.f` (new), with calls in `ksint.f` and `unpert.f`: a hand-off record of a pair of compact bodies
+  [v2026.07.29]. The lines the engine prints at its coalescence test (`GR KSINT COLL`, `COLL DUE TO GW UNPERT`)
+  hold neither names nor a time, so the state from which a merger starts was not on file. `GWHAND` writes one
+  line to `gwhand.47` (unit 47, opened when KZ(27) > 2): the names, types and masses, the position and velocity
+  of the first body with respect to the second from the regularized variables, a and e as KSINT forms them,
+  position, velocity, acceleration and jerk of the centre of mass at its last force time, the number of
+  perturbers, the relative perturbation, the slow-down index and the nearest perturber or neighbour. It is
+  written at both coalescence tests, and by `GWLADD` at the first check of a bound pair at or above each of
+  f = 10⁻⁴, 10⁻³, 10⁻², 0.1, 1 and 10 Hz, with f twice the orbital frequency. The rungs written for a pair are
+  counted in an array that is zero for a new pair (`ksinit.F`, `ksin2.f`), moves with the pair (`remove.f`,
+  `remove_ks.F`) and is not in the common dump, so dumps of v2026.07.28 can still be restarted; after a restart,
+  and after a new regularization, the present rung of a pair is written again. No record is written from a
+  KSINT step backwards in time, which `KSPERI` and `KSMOD` take (the merger routine moves a perturbed pair to
+  its pericentre that way, and the coalescence test is met at each such step). The integration is unchanged: for
+  a planted pair every output file but the new one is identical to v2026.07.28, and so are 2532 of the 2534
+  files of a cluster run of 10⁴ bodies over 498 time units (the two others are energy diagnostics, in the last
+  digits). Not covered: a pair inside a stable hierarchy, which is not integrated as a KS pair while it lasts;
+  parallel KS integration over MPI ranks.
+- `input.F`: `READSE` stops at start-up when Level is '0' and KZ(19) ≥ 3 [v2026.07.29]. Under Level '0' it sets
+  and reads none of the options of the groups INSSE, INBSE and INCOLL; with stellar evolution on they were all
+  zero, and a recoil option of zero is the recoil by the fit in q: a pair of black holes merged with a kick on
+  such an input. The stop on a `kicktype` outside −2 to 1 calls `MPI_ABORT` in an MPI build, where a bare STOP
+  on rank 0 left the other ranks waiting.
 - From upstream `dev`, cherry-picked with their authorship: supernova ghosts removed from neighbour and
   perturber lists in `mdot.F`, ghost guards in `coal.f`, `chterm.f`, `expel.f`, `expel2.f`; `lagr.f`
   cumulative statistics and initialised radii under KZ(8) = 0; the Eggleton IMF exponent in `imf2.f`; HDF5
