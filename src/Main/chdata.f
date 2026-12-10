@@ -18,15 +18,16 @@
 *
 *
 *       Save global address of all chain members in common array JLIST.
+*       A member is the body of its name NAMEC, a single body or the c.m.
+*       of a dormant pair; the member whose name no body carries is the
+*       reference body (NAME(ICH) = 0, its name is in NAME0).
       DO 2 L = 1,NCH
-          DO 1 J = IFIRST,N
-*       Identify each member sequentially from NAMEC (note NAME(ICH) = 0).
-              IF (NAME(J).EQ.NAMEC(L).OR.NAME(J).EQ.0) THEN
-                  JLIST(L) = J
-              END IF
+          JLIST(L) = ICH
+          DO 1 J = IFIRST,NTOT
+              IF (NAME(J).EQ.NAMEC(L)) JLIST(L) = J
     1     CONTINUE
     2 CONTINUE
-      
+*
 *       Obtain global coordinates & velocities from current chain & c.m.
       LK = 0
       DO 10 I = 1,NCH

@@ -11,6 +11,9 @@
       INCLUDE 'tt.h'
 #endif
       INCLUDE 'galaxy.h'
+      INCLUDE 'chinert.h'
+      COMMON/CHAINC/  XC(3,NCMAX),UC(3,NCMAX),BODYC(NCMAX),ICH,
+     &                LISTC(LMAX)
       COMMON/BINARY/  CM(4,MMAX),XREL(3,MMAX),VREL(3,MMAX),
      &                HM(MMAX),UM(4,MMAX),UMDOT(4,MMAX),TMDIS(MMAX),
      &                NAMEM(MMAX),NAMEG(MMAX),KSTARM(MMAX),IFLAG(MMAX)
@@ -485,6 +488,34 @@ c$$$     &           nmerge,name(j1),name(j2),name(icm)
                   XS(K,J) = REAL(XJ(K,L))
                   VS(K,J) = REAL(VJ(K,L))
    97         CONTINUE
+*       Components of a dormant pair (registry masses, frozen KS motion).
+              IF (J.LE.N) GO TO 98
+              NAMEJ = NAME(J)
+              IF (J.EQ.ICH) NAMEJ = NAME0
+              KD = 0
+              DO 96 K = 1,NDORM
+                  IF (NMDORM(K).EQ.NAMEJ) KD = K
+   96         CONTINUE
+              IF (KD.EQ.0) GO TO 98
+              IPAIR = J - N
+              J1 = 2*IPAIR - 1
+              J2 = J1 + 1
+              DO 961 K = 1,4
+                  UI(K) = U0(K,IPAIR)
+                  VI(K) = UDOT(K,IPAIR)
+  961         CONTINUE
+*       Relative motion from KS (the momentum formula needs a factor 4).
+              CALL KSPHYS(UI,VI,XREL2,VREL2)
+              ZM = BDORM(1,KD) + BDORM(2,KD)
+              BODYS(J1) = REAL(BDORM(1,KD))
+              BODYS(J2) = REAL(BDORM(2,KD))
+              DO 962 K = 1,3
+                  VREL2(K) = 4.0*VREL2(K)
+                  XS(K,J1) = REAL(XJ(K,L) + BDORM(2,KD)*XREL2(K)/ZM)
+                  XS(K,J2) = REAL(XJ(K,L) - BDORM(1,KD)*XREL2(K)/ZM)
+                  VS(K,J1) = REAL(VJ(K,L) + BDORM(2,KD)*VREL2(K)/ZM)
+                  VS(K,J2) = REAL(VJ(K,L) - BDORM(1,KD)*VREL2(K)/ZM)
+  962         CONTINUE
    98     CONTINUE
       END IF
 *
@@ -528,11 +559,15 @@ c$$$     &           nmerge,name(j1),name(j2),name(icm)
 *
          OPEN (UNIT=3,STATUS='UNKNOWN',FORM='UNFORMATTED',FILE=OUTFILE)
 *
+*       The reference body of a chain carries the data of one member
+*       (CHDATA) and is written under that member's name, not as NAME = 0.
+         IF (NCH.GT.0) NAME(ICH) = NAME0
          WRITE (3)  NTOT, MODEL, NRUN, NK
          WRITE (3)  (AS(K),K=1,NK),
      &         (BODYS(J),J=1,NTOT),(RHOS(J),J=1,NTOT),(XNS(J),J=1,NTOT),
      &         ((XS(K,J),K=1,3),J=1,NTOT), ((VS(K,J),K=1,3),J=1,NTOT),
      &         (PHI(J),J=1,NTOT),(NAME(J),J=1,NTOT)
+         IF (NCH.GT.0) NAME(ICH) = 0
          CLOSE(3)
 
 *     Tidal tail data
