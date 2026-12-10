@@ -33,9 +33,13 @@
 *       c.m. dates from before the chain: none is given to TPERT).
       IMINR(I) = 0
       CALL TPERT(IPAIR,GMIN,DT)
+*       TPERT then returns the step of the c.m., which is still the ghost
+*       marker 2*DTK(1) when CHTERM renews a pair before FPOLY2 has set
+*       it: one period in that case, until UNPERT looks again.
+      IF (STEP(I).GT.DTK(1)) DT = 0.0D0
 *
 *       Specify unperturbed motion (subject to DT > 0).
-      K = 1 + INT(0.5D0*DT/TK)
+      K = 1 + INT(MIN(0.5D0*DT/TK,1.0D+09))
       K = MAX(K,1)
       STEP(I1) = FLOAT(K)*TK
 *
