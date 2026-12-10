@@ -251,11 +251,39 @@ C              call exchange_tlist(I,ICH,STEP,DTK)
           IESC = JESC
           JESC = -1
           GO TO 2
-      ELSE
+      ELSE IF (MAX(ICLOSE,I).LE.N) THEN
 *       Initialize KS regularization after second reduction.
           ICOMP = MIN(ICLOSE,I)
           JCOMP = MAX(ICLOSE,I)
           CALL KSREG
+      ELSE
+*       One of the two is the c.m. of a dormant pair, which cannot be a
+*       KS component (KSREG would move the c.m. body among the singles
+*       and the pair would stay dormant for the rest of the run): both
+*       are initialized as they are and the pair is re-activated.
+          IPHASE = 8
+          DO 89 L = 1,2
+              J = ICLOSE
+              IF (L.EQ.2) J = I
+              call delay_remove_tlist(J,STEP,DTK)
+              CALL FPOLY1(J,J,0)
+              DO 87 K = 1,3
+                  FIRR(K) = 0.0
+                  FD(K) = 0.0
+   87         CONTINUE
+              CALL FCHAIN(J,0,X(1,J),XDOT(1,J),FIRR,FD)
+              DO 84 K = 1,3
+                  F(K,J) = F(K,J) + FIRR(K)
+                  FDOT(K,J) = FDOT(K,J) + FD(K)
+   84         CONTINUE
+              CALL FPOLY2(J,J,0)
+              call delay_store_tlist(J,STEP,DTK)
+              IF (J.GT.N) THEN
+                  JLIST(1) = ICH
+                  CALL RENEW(J,1)
+              END IF
+   89     CONTINUE
+          IPHASE = -1
       END IF
 *
 *       Re-activate any dormant binary against the c.m. of the remaining
