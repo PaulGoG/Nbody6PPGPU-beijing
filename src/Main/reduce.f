@@ -21,7 +21,6 @@
      &                ECOLL1,RCOLL,QPERI,ISTAR(NMX),ICOLL,ISYNC,NDISS1
       COMMON/INCOND/  X4(3,NMX),XDOT4(3,NMX)
       REAL*8  FIRR(3),FD(3)
-      INTEGER  JREN(2)
 *
 *
 *       Define discrete time for new polynomials (DT2 < 0 is OK).
@@ -280,16 +279,9 @@ C              call exchange_tlist(I,ICH,STEP,DTK)
               CALL FPOLY2(J,J,0)
               call delay_store_tlist(J,STEP,DTK)
    89     CONTINUE
-*       Re-activate against the c.m. of the remaining chain and the body
-*       released with the pair, which is its nearest neighbour.
-          DO 83 L = 1,2
-              J = ICLOSE
-              IF (L.EQ.2) J = I
-              IF (J.LE.N) GO TO 83
-              JREN(1) = ICH
-              JREN(2) = ICLOSE + I - J
-              CALL RENEW(J,2,JREN)
-   83     CONTINUE
+*       Re-activate once both are initialized.
+          IF (ICLOSE.GT.N) CALL RENEW(ICLOSE)
+          IF (I.GT.N) CALL RENEW(I)
           IPHASE = -1
       END IF
 *
@@ -297,8 +289,7 @@ C              call exchange_tlist(I,ICH,STEP,DTK)
 *       chain (the other members are ghosts; JLIST held no member list
 *       here, and the index of the closest body in JLIST(2) can be zero).
       IF (I.GT.N.AND.JESC.EQ.0) THEN
-          JREN(1) = ICH
-          CALL RENEW(I,1,JREN)
+          CALL RENEW(I)
       END IF
 *
 *       Prepare c.m. check.
