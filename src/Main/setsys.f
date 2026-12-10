@@ -18,7 +18,7 @@
      &                HM(MMAX),UM(4,MMAX),UMDOT(4,MMAX),TMDIS(MMAX),
      &                NAMEM(MMAX),NAMEG(MMAX),KSTARM(MMAX),IFLAG(MMAX)
       SAVE JSAVE
-      INTEGER JSAVE(3)
+      INTEGER JSAVE(6)
       INCLUDE 'chinert.h'
       LOGICAL INERT,CHINERT
 *
@@ -169,9 +169,12 @@
               KSPAIR = NPAIRS
           END IF
 *
-*       Save global indices of existing members (KSTERM uses JLIST).
+*       Save global indices of existing members (KSTERM uses JLIST, and
+*       JPERT as well: it copies the perturbers of the pair there, so the
+*       members kept in JPERT came back as the first perturbers of a
+*       perturbed pair and those bodies were made ghosts in their place).
           DO 16 L = 1,NCH
-              JPERT(L) = JLIST(L)
+              JSAVE(L) = JLIST(L)
    16     CONTINUE
 *
 *       Add energy of absorbed binary to the current initial energy.
@@ -192,7 +195,7 @@
 *
 *       Restore old members.
           DO 18 L = 1,NCH
-              JLIST(L) = JPERT(L)
+              JLIST(L) = JSAVE(L)
    18     CONTINUE
 *
 *       Add terminated KS components to chain arrays.
