@@ -364,24 +364,23 @@ the same source as `v2026.07.6`).
   pair's components minus that of its c.m. against "all chain members" in JLIST(1..NCH), which holds the members
   neither in `REDUCE` nor, after `FCLOSE`, in `CHTERM`. The term is also counted a second time: the pair is
   re-activated unperturbed, and `UNPERT` books the same difference over its perturbers when it becomes perturbed.
-  `RENEW` books the binding energy only; a pair renewed before its c.m. has received a step (one call of `CHTERM`)
-  is unperturbed for one period, not for the ghost marker of that step. (3) When the chain released a dormant pair
-  together with another member as an escaping binary, `REDUCE` called `KSREG` with the c.m. of the pair as a
-  component: the pair was never re-activated, its components stayed massless and the c.m. went on as a single body
-  under its c.m. name. `KSREG` is called for two single bodies only; otherwise both are initialized as they are and
-  the pair is re-activated; the two stay unregularized until the standard search takes them. (4) `CHFIND` followed
-  the reference body of a chain among the single bodies only; it can be the c.m. of a dormant pair, which moves when
-  a pair is removed or a single body escapes. The search covers the c.m. bodies. (5) `REINIT`, called after every
-  absorption and reduction, formed the differential force of the perturbers on the chain members (`CHFIRR`) before
-  it updated the members' global coordinates (`XCPRED`); the slot of a newly absorbed member still held the position
-  of the last body that left it, and when that body had just escaped and was a perturber the c.m. received a force
-  of 10⁹ (a chain of six left at 54 velocity units, the energy of the run rose by 70 units). `XCPRED` comes first,
-  as in `CHINIT`. (6) `SETSYS` kept the indices of the members in JPERT while it terminated a KS pair that the chain
-  takes in; `KSTERM` copies the perturbers of a perturbed pair into JPERT, so that those bodies were made ghosts in
-  place of the members and never restored (a star that was no member lost its mass for the rest of a run). The
-  members are kept in the routine's own array, and after the reset of a merged hierarchy that the chain takes in
-  (`RESET` uses JLIST and moves bodies) they are found again by name. Runs with chains differ from v2026.07.29 from
-  the first absorption or reduction on, by (5), if not before by the entry that follows.
+  `RENEW` books the binding energy only. (3) When the chain released a dormant pair together with another member as
+  an escaping binary, `REDUCE` called `KSREG` with the c.m. of the pair as a component: the pair was never
+  re-activated, its components stayed massless and the c.m. went on as a single body under its c.m. name. `KSREG` is
+  called for two single bodies only; otherwise both are initialized as they are and the pair is re-activated; the
+  two stay unregularized until the standard search takes them. (4) `CHFIND` followed the reference body of a chain
+  among the single bodies only; it can be the c.m. of a dormant pair, which moves when a pair is removed or a single
+  body escapes. The search covers the c.m. bodies. (5) `REINIT`, called after every absorption and reduction, formed
+  the differential force of the perturbers on the chain members (`CHFIRR`) before it updated the members' global
+  coordinates (`XCPRED`); the slot of a newly absorbed member still held the position of the last body that left it,
+  and when that body had just escaped and was a perturber the c.m. received a force of 10⁹ (a chain of six left at
+  54 velocity units, the energy of the run rose by 70 units). `XCPRED` comes first, as in `CHINIT`. (6) `SETSYS`
+  kept the indices of the members in JPERT while it terminated a KS pair that the chain takes in; `KSTERM` copies
+  the perturbers of a perturbed pair into JPERT, so that those bodies were made ghosts in place of the members and
+  never restored (a star that was no member lost its mass for the rest of a run). The members are kept in the
+  routine's own array, and after the reset of a merged hierarchy that the chain takes in (`RESET` uses JLIST and
+  moves bodies) they are found again by name. Runs with chains differ from v2026.07.29 from the first absorption or
+  reduction on, by (5), if not before by the entry that follows.
 - `tpert.f`, `jpred.f`: the nearest body of an unperturbed pair [v2026.07.30]. `TPERT`, which `UNPERT`, `RENEW`,
   `KSMOD`, `DEFORM` and `EXPAND` call for the time a pair stays unperturbed, predicts the body in IMINR of the c.m.,
   an index from the last irregular step that is not renamed when KS formation or termination moves bodies. When it
@@ -392,19 +391,22 @@ the same source as `v2026.07.6`).
   returns for an index above NTOT; the two sums of `TPERT` start from zero (their initialization was commented out).
   `RENEW` gives `TPERT` no nearest body for a pair that comes out of a chain. This concerns every run with
   regularized pairs, not only chains. A run with regularized pairs therefore differs from v2026.07.29 from early on
-  (a model with twelve primordial pairs and no chains: from the fourth energy check, with half the summed energy
-  error); a run without regularized pairs is unchanged (a model of 1024 bodies: every output file identical).
-  Together with the six corrections above: of eight planted models seven reach END RUN, in a build with array-bound
-  checks as well, with every name and mass kept outside merged hierarchies and three-body subsystems; the largest
-  energy change of one snapshot interval is 5 % of the total energy in one model (a tight pair that enters and
-  leaves a chain with the heavy body several times within one interval) and below 1 % in the others. On v2026.07.29
-  three abort and one changes its energy by 98 % in one interval. Not covered: one of the eight models stops in the
-  zero-interval test of `REGCOR_GPU` (after a `CHTERM` a re-initialized perturber stands in the block list at the
-  time of its own last force; why the delay list lets it in is not found); on the tree before the corrections of
+  (one model with twelve primordial pairs and no chains: from the fourth energy check; summed energy error 6.3×10⁻⁴
+  against 1.1×10⁻³); a run without regularized pairs is unchanged (a model of 1024 bodies: every output file
+  identical but the restart dump and the timing lines of the log). Together with the six corrections above: of eight
+  planted models seven reach END RUN, in a build with array-bound checks as well, with every name and mass kept
+  outside merged hierarchies and three-body subsystems; the largest energy change of one snapshot interval is 0.9 %
+  of the total energy. On v2026.07.29 three abort and one changes its energy by 98 % in one interval. Not covered:
+  one of the eight models stops in the zero-interval test of `REGCOR_GPU` (after a `CHTERM` a re-initialized
+  perturber stands in the block list at the time of its own last force; why the delay list lets it in is not found).
+  At the one call of `CHTERM` where a dormant pair is renewed before its c.m. has a step (the dominant pair's second
+  body is such a c.m.), `TPERT` returns the ghost marker of the step and the pair is left unperturbed for about the
+  largest block step (twenty renewals of one model); limiting it to one period there made that model change its
+  energy by 5 % in one interval, for a reason not found, and was taken out. On the tree before the corrections of
   `TPERT` and `SETSYS` another model ran on in the block loop without the time advancing, after a chain that had
-  absorbed a merged hierarchy with its inner pair resolved was ended at its step limit; the check of `ADJUST` does
+  absorbed a merged hierarchy with its inner pair resolved was ended at its step limit. The check of `ADJUST` does
   not see an energy change that `OUTPUT` books first, which happens with a snapshot interval below the adjustment
-  interval; `conf.3` of a quadruple or higher hierarchy carries a member under the name of a c.m. body or without
+  interval. `conf.3` of a quadruple or higher hierarchy carries a member under the name of a c.m. body or without
   mass, and the members of an active three- or four-body regularization are written as ghosts.
 - `bhplot.f`, `nbint.F` [v2026.07.30]. `BHPLOT1` resolved the KS pair of a black hole for its record with the index
   of the pair's first component where `KSRES2` and `GAMMA` take the pair: for a black hole in pair 2 or higher
