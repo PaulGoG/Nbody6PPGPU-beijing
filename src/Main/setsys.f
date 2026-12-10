@@ -167,6 +167,13 @@
               IPHASE = 7
               CALL RESET
               KSPAIR = NPAIRS
+*       RESET uses JLIST(1:4) and moves bodies: the members are found
+*       again by their names (the indices saved below were RESET's).
+              DO 17 L = 1,NCH
+                  DO 11 J = IFIRST,NTOT
+                      IF (NAME(J).EQ.NAMEC(L)) JLIST(L) = J
+   11             CONTINUE
+   17         CONTINUE
           END IF
 *
 *       Save global indices of existing members (KSTERM uses JLIST, and
