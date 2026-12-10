@@ -335,27 +335,48 @@ the same source as `v2026.07.6`).
   such an input. The stop on a `kicktype` outside −2 to 1 calls `MPI_ABORT` in an MPI build, where a bare STOP
   on rank 0 left the other ranks waiting.
 - `chdata.f`, `output.F`: the members of an active chain in `conf.3` [v2026.07.30]. While a chain is active its
-  members are ghosts (zero mass, first coordinate 10⁶) except the reference body, which carries the chain's
-  mass under NAME = 0; `OUTPUT` restores mass, position and velocity of every member from `CHDATA`. Three
-  things were wrong in the file. The reference body kept NAME = 0, so one member was on file without its name
-  (the first of the chain, or another after `REDUCE` switched the reference body). `CHDATA` took the address of
-  a member as the last body that carried its name or the name 0, so a member whose ghost lies below the
-  reference body in the arrays was written into the slot of the reference body, over the member that belongs
-  there, and its own slot stayed a ghost. A dormant pair (the c.m. of a tight KS pair as a chain member, from
-  v2026.07.24) was searched among the single bodies only: its data went to the reference slot as well, and its
-  components and c.m. entry were written with zero mass. Now a member is found by its name among singles and
-  c.m. bodies, the member whose name no body carries is the reference body, the reference body is written
-  under the name saved in NAME0, and the components of a dormant pair are written with the masses of the
-  registry about the pair's c.m., on the frozen KS orbit. The reference body is taken as the body of NAME = 0
-  and not from the stored index ICH, which `CHFIND` updates among the single bodies only (a reference body that
-  is the c.m. of a dormant pair can be moved without it); `CHDATA` prints `WARNING!   CHDATA   STALE ICH` when
-  the two differ. Nothing but the snapshot file changes: for planted models with chains every file without an
-  active chain is identical to v2026.07.29, and so is every other output. Not covered: a third dormant pair,
-  which the registry of two does not hold (the route of KZ(27) > 0 with KZ(26) < 2), is written with massless
-  components; `sev.83` and `bev.82` leave out the members of an active chain (`hrplot.F` skips NAME = 0 and
-  massless bodies), and the output of KZ(46) writes a dormant pair as one body; position and velocity in
-  `conf.3` are single precision, so the orbit of a pair far below 10⁻⁷ of its distance from the origin is not
-  resolved there, dormant or not.
+  members are ghosts (zero mass, first coordinate 10⁶) except the reference body, which carries the chain's mass
+  under NAME = 0; `OUTPUT` restores mass, position and velocity of every member from `CHDATA`. Three things were
+  wrong in the file. The reference body kept NAME = 0, so one member was on file without its name (the first of the
+  chain, or another after `REDUCE` switched the reference body). `CHDATA` took the address of a member as the last
+  body that carried its name or the name 0, so a member whose ghost lies below the reference body in the arrays was
+  written into the slot of the reference body, over the member that belongs there, and its own slot stayed a ghost.
+  A dormant pair (the c.m. of a tight KS pair as a chain member, from v2026.07.24) was searched among the single
+  bodies only: its data went to the reference slot as well, and its components and c.m. entry were written with zero
+  mass. Now a member is found by its name among singles and c.m. bodies, the member whose name no body carries is
+  the reference body, the reference body is written under the name saved in NAME0, and the components of a dormant
+  pair are written with the masses of the registry about the pair's c.m., on the frozen KS orbit. The reference body
+  is taken as the body of NAME = 0 and not from the stored index ICH, which `CHFIND` updates among the single bodies
+  only (a reference body that is the c.m. of a dormant pair can be moved without it); `CHDATA` prints `WARNING!
+  CHDATA   STALE ICH` when the two differ. Nothing but the snapshot file changes: for planted models with chains
+  every file without an active chain is identical to v2026.07.29, and so is every other output but for the new
+  warning line. Not covered: a third dormant pair, which the registry of two does not hold (the route of KZ(27) > 0
+  with KZ(26) < 2), is written with massless components; `sev.83` and `bev.82` leave out the members of an active
+  chain (`hrplot.F` skips NAME = 0 and massless bodies), and the output of KZ(46) writes a dormant pair as one body;
+  position and velocity in `conf.3` are single precision, so the orbit of a pair far below 10⁻⁷ of its distance from
+  the origin is not resolved there, dormant or not.
+- `chterm.f`, `renew.f`, `reduce.f`, `chfind.f`: chain terminations and reductions with pairs [v2026.07.30].
+  Four faults, found with planted models of a heavy body and many tight pairs, three of which ended on
+  v2026.07.29 with `rem Error: Index … not in NXTLST` and an abort. (1) `CHTERM` kept the names of two
+  perturbers to find them again after `KSREG` has moved the bodies of the first single locations; a termination
+  that forms a second pair moves two more, and a perturber left with the address of a KS component was handed to
+  the step list, which aborted. All names are kept. (2) `RENEW` re-activates a dormant pair against "all chain
+  members", read from JLIST(1..NCH); `REDUCE` calls it with the escaper and the closest body there, the latter
+  possibly zero, so the correction of `ECOLL` was formed with other bodies or read below the arrays. `RENEW`
+  takes the number of bodies and leaves JLIST unchanged; `REDUCE` passes the c.m. of the remaining chain. (3)
+  When the chain released a dormant pair together with another member as an escaping binary, `REDUCE` called
+  `KSREG` with the c.m. of the pair as a component: the pair was never re-activated, its components stayed
+  massless and the c.m. went on as a single body under its c.m. name. `KSREG` is called for two single bodies
+  only; otherwise both are initialized as they are and the pair is re-activated. (4) `CHFIND` followed the
+  reference body of a chain among the single bodies only; it can be the c.m. of a dormant pair, which moves when
+  a pair is removed or a single body escapes. The search covers the c.m. bodies. With the four, the eight
+  planted models reach END RUN in a build with array-bound checks, and outside merged hierarchies every
+  snapshot carries every name once with its mass; the five models that ended before have the same energy record
+  as on v2026.07.29. Not covered: the energy of some of these models jumps at a chain reduction (by 70 units in
+  one, in a model that did not reach that time before, and by 14 in another on v2026.07.29 as well), which the
+  check of `ADJUST` does not see when a snapshot interval shorter than the adjustment interval lets `OUTPUT`
+  book the change first; `conf.3` of a quadruple or higher hierarchy still carries a member under the name of
+  a c.m. body or without mass.
 - From upstream `dev`, cherry-picked with their authorship: supernova ghosts removed from neighbour and
   perturber lists in `mdot.F`, ghost guards in `coal.f`, `chterm.f`, `expel.f`, `expel2.f`; `lagr.f`
   cumulative statistics and initialised radii under KZ(8) = 0; the Eggleton IMF exponent in `imf2.f`; HDF5
