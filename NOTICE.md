@@ -334,6 +334,22 @@ the same source as `v2026.07.6`).
   zero, and a recoil option of zero is the recoil by the fit in q: a pair of black holes merged with a kick on
   such an input. The stop on a `kicktype` outside −2 to 1 calls `MPI_ABORT` in an MPI build, where a bare STOP
   on rank 0 left the other ranks waiting.
+- `chdata.f`, `output.F`: the members of an active chain in `conf.3` [v2026.07.30]. While a chain is active its
+  members are ghosts (zero mass, first coordinate 10⁶) except the reference body, which carries the chain's
+  mass under NAME = 0; `OUTPUT` restores mass, position and velocity of every member from `CHDATA`. Three
+  things were wrong in the file. The reference body kept NAME = 0, so one member was on file without its name
+  (the first of the chain, or another after `REDUCE` switched the reference body). `CHDATA` took the address of
+  a member as the last body that carried its name or the name 0, so a member whose ghost lies below the
+  reference body in the arrays was written into the slot of the reference body, over the member that belongs
+  there, and its own slot stayed a ghost. A dormant pair (the c.m. of a tight KS pair as a chain member, from
+  v2026.07.24) was searched among the single bodies only: its data went to the reference slot as well, and its
+  components and c.m. entry were written with zero mass. Now a member is found by its name among singles and
+  c.m. bodies, the member whose name no body carries is the reference body, the reference body is written
+  under the name saved in NAME0, and the components of a dormant pair are written with the masses of the
+  registry about the pair's c.m., on the frozen KS orbit. Nothing but the snapshot file changes: for planted
+  models with chains every file without an active chain is identical to v2026.07.29, and so is every other
+  output. `sev.83` and `bev.82` still leave out the members of an active chain (`hrplot.F` skips NAME = 0 and
+  massless bodies).
 - From upstream `dev`, cherry-picked with their authorship: supernova ghosts removed from neighbour and
   perturber lists in `mdot.F`, ghost guards in `coal.f`, `chterm.f`, `expel.f`, `expel2.f`; `lagr.f`
   cumulative statistics and initialised radii under KZ(8) = 0; the Eggleton IMF exponent in `imf2.f`; HDF5
