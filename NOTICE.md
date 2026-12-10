@@ -346,10 +346,16 @@ the same source as `v2026.07.6`).
   components and c.m. entry were written with zero mass. Now a member is found by its name among singles and
   c.m. bodies, the member whose name no body carries is the reference body, the reference body is written
   under the name saved in NAME0, and the components of a dormant pair are written with the masses of the
-  registry about the pair's c.m., on the frozen KS orbit. Nothing but the snapshot file changes: for planted
-  models with chains every file without an active chain is identical to v2026.07.29, and so is every other
-  output. `sev.83` and `bev.82` still leave out the members of an active chain (`hrplot.F` skips NAME = 0 and
-  massless bodies).
+  registry about the pair's c.m., on the frozen KS orbit. The reference body is taken as the body of NAME = 0
+  and not from the stored index ICH, which `CHFIND` updates among the single bodies only (a reference body that
+  is the c.m. of a dormant pair can be moved without it); `CHDATA` prints `WARNING!   CHDATA   STALE ICH` when
+  the two differ. Nothing but the snapshot file changes: for planted models with chains every file without an
+  active chain is identical to v2026.07.29, and so is every other output. Not covered: a third dormant pair,
+  which the registry of two does not hold (the route of KZ(27) > 0 with KZ(26) < 2), is written with massless
+  components; `sev.83` and `bev.82` leave out the members of an active chain (`hrplot.F` skips NAME = 0 and
+  massless bodies), and the output of KZ(46) writes a dormant pair as one body; position and velocity in
+  `conf.3` are single precision, so the orbit of a pair far below 10⁻⁷ of its distance from the origin is not
+  resolved there, dormant or not.
 - From upstream `dev`, cherry-picked with their authorship: supernova ghosts removed from neighbour and
   perturber lists in `mdot.F`, ghost guards in `coal.f`, `chterm.f`, `expel.f`, `expel2.f`; `lagr.f`
   cumulative statistics and initialised radii under KZ(8) = 0; the Eggleton IMF exponent in `imf2.f`; HDF5

@@ -20,9 +20,20 @@
 *       Save global address of all chain members in common array JLIST.
 *       A member is the body of its name NAMEC, a single body or the c.m.
 *       of a dormant pair; the member whose name no body carries is the
-*       reference body (NAME(ICH) = 0, its name is in NAME0).
+*       reference body, the one body of NAME = 0 (its name is in NAME0).
+*       The reference body is searched by that name: ICH is not updated
+*       when a c.m. body is moved (CHFIND looks among the singles only).
+      IREF = ICH
+      DO 3 J = IFIRST,NTOT
+          IF (NAME(J).EQ.0) IREF = J
+    3 CONTINUE
+      IF (IREF.NE.ICH.AND.rank.EQ.0) THEN
+          WRITE (6,4)  TIME+TOFF, ICH, IREF, N, NTOT
+    4     FORMAT (' WARNING!   CHDATA   STALE ICH   T ICH IREF N NTOT ',
+     &                                               F12.5,4I9)
+      END IF
       DO 2 L = 1,NCH
-          JLIST(L) = ICH
+          JLIST(L) = IREF
           DO 1 J = IFIRST,NTOT
               IF (NAME(J).EQ.NAMEC(L)) JLIST(L) = J
     1     CONTINUE
@@ -34,8 +45,8 @@
           BODYJ(I) = BODYC(I)
           DO 5 K = 1,3
               LK = LK + 1
-              XJ(K,I) = XCH(LK) + X(K,ICH)
-              VJ(K,I) = VCH(LK) + XDOT(K,ICH)
+              XJ(K,I) = XCH(LK) + X(K,IREF)
+              VJ(K,I) = VCH(LK) + XDOT(K,IREF)
     5     CONTINUE
    10 CONTINUE
 *

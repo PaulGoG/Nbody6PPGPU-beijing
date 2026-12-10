@@ -12,8 +12,6 @@
 #endif
       INCLUDE 'galaxy.h'
       INCLUDE 'chinert.h'
-      COMMON/CHAINC/  XC(3,NCMAX),UC(3,NCMAX),BODYC(NCMAX),ICH,
-     &                LISTC(LMAX)
       COMMON/BINARY/  CM(4,MMAX),XREL(3,MMAX),VREL(3,MMAX),
      &                HM(MMAX),UM(4,MMAX),UMDOT(4,MMAX),TMDIS(MMAX),
      &                NAMEM(MMAX),NAMEG(MMAX),KSTARM(MMAX),IFLAG(MMAX)
@@ -478,11 +476,15 @@ c$$$     &           nmerge,name(j1),name(j2),name(icm)
  95   CONTINUE
 *
 *       Check modification for chain regularization (case NAME(ICM) = 0).
+      JREF = 0
       IF (NCH.GT.0) THEN
           CALL CHDATA(XJ,VJ,BODYJ)
           DO 98 L = 1,NCH
 *       Copy global address from common JLIST (set in CHDATA).
               J = JLIST(L)
+              IF (J.LT.IFIRST.OR.J.GT.NTOT) GO TO 98
+*       Note the reference body (the member written from NAME = 0).
+              IF (NAME(J).EQ.0) JREF = J
               BODYS(J) = REAL(BODYJ(L))
               DO 97 K = 1,3
                   XS(K,J) = REAL(XJ(K,L))
@@ -491,7 +493,7 @@ c$$$     &           nmerge,name(j1),name(j2),name(icm)
 *       Components of a dormant pair (registry masses, frozen KS motion).
               IF (J.LE.N) GO TO 98
               NAMEJ = NAME(J)
-              IF (J.EQ.ICH) NAMEJ = NAME0
+              IF (NAMEJ.EQ.0) NAMEJ = NAME0
               KD = 0
               DO 96 K = 1,NDORM
                   IF (NMDORM(K).EQ.NAMEJ) KD = K
@@ -561,13 +563,13 @@ c$$$     &           nmerge,name(j1),name(j2),name(icm)
 *
 *       The reference body of a chain carries the data of one member
 *       (CHDATA) and is written under that member's name, not as NAME = 0.
-         IF (NCH.GT.0) NAME(ICH) = NAME0
+         IF (JREF.GT.0) NAME(JREF) = NAME0
          WRITE (3)  NTOT, MODEL, NRUN, NK
          WRITE (3)  (AS(K),K=1,NK),
      &         (BODYS(J),J=1,NTOT),(RHOS(J),J=1,NTOT),(XNS(J),J=1,NTOT),
      &         ((XS(K,J),K=1,3),J=1,NTOT), ((VS(K,J),K=1,3),J=1,NTOT),
      &         (PHI(J),J=1,NTOT),(NAME(J),J=1,NTOT)
-         IF (NCH.GT.0) NAME(ICH) = 0
+         IF (JREF.GT.0) NAME(JREF) = 0
          CLOSE(3)
 
 *     Tidal tail data
