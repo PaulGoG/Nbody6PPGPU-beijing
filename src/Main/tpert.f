@@ -51,11 +51,24 @@ C          END IF
 C   10 CONTINUE
 *
       JCRIT = IMINR(I)
+*       IMINR dates from the last irregular step of the c.m. and is not
+*       renamed when KS formation or termination moves bodies: it can be
+*       an address above NTOT (JPRED then resolved the first two single
+*       bodies as the components of a pair that is gone), the c.m. itself
+*       or a ghost. Such a value gives the step of the c.m., as none does.
+      IF (JCRIT.GT.NTOT.OR.JCRIT.EQ.I) JCRIT = 0
+      IF (JCRIT.GT.0) THEN
+         IF (BODY(JCRIT).LE.0.0D0) JCRIT = 0
+      END IF
       IF(JCRIT.LE.0) THEN
          DT = STEP(I)
          GO TO 20
       END IF
       CALL JPRED(JCRIT,TIME,TIME)
+*       The two sums start from zero (their initialization stood among
+*       the lines commented out above; they held what the stack held).
+      RIJ2 = 0.0D0
+      RDOT = 0.0D0
       DO K = 1,3
          XREL = X(K,JCRIT) - X(K,I)
          VREL = XDOT(K,JCRIT) - XDOT(K,I)

@@ -26,6 +26,9 @@ c$$$     &        tpred(i).ge.29.047090694399618) call abort()
 c$$$      end if
 *     --03/13/14 21:22-lwang-end----------------------------------------*
       IF(I.LT.ifirst) return
+*       No body above NTOT: a stale index N + NPAIRS + 1 would be taken for
+*       a c.m. and the first two single bodies resolved as its components.
+      IF(I.GT.NTOT) return
 *     --03/15/14 20:05-lwang-debug--------------------------------------*
 ***** Note:------------------------------------------------------------**
 c$$$      if(x0(1,I).ge.1000.and.body(i).gt.0) call abort()
