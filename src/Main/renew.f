@@ -1,4 +1,4 @@
-      SUBROUTINE RENEW(I)
+      SUBROUTINE RENEW(I,NP)
 *
 *
 *       Re-activation of dormant KS binary.
@@ -40,19 +40,27 @@
 *       Obtain coordinates & velocities of unperturbed binary.
       CALL RESOLV(IPAIR,1)
 *
-*       Copy global indices of all chain members to JPERT for routine NBPOT.
-      DO 1 L = 1,NCH
+*       Copy the NP bodies of JLIST to JPERT for routine NBPOT: the global
+*       indices of all chain members at a termination (the pair's own c.m.
+*       among them is skipped in NBPOT), the c.m. body of the remaining
+*       chain when the pair leaves it (REDUCE).
+      DO 1 L = 1,NP
           JPERT(L) = JLIST(L)
     1 CONTINUE
 *
 *       Evaluate potential energy with respect to inner components.
+      JL1 = JLIST(1)
+      JL2 = JLIST(2)
       JLIST(1) = I1
       JLIST(2) = I2
-      CALL NBPOT(2,NCH,POT1)
+      CALL NBPOT(2,NP,POT1)
 *
 *       Include interaction of inner c.m. & other members to give net effect.
       JLIST(1) = I
-      CALL NBPOT(1,NCH,POT2)
+      CALL NBPOT(1,NP,POT2)
+*       Leave the caller's list as it was (CHTERM renews several pairs).
+      JLIST(1) = JL1
+      JLIST(2) = JL2
       DPHI = POT1 - POT2
 *
 *       Form new KS polynomials if nearest perturber is significant (> GMIN).

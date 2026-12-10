@@ -258,9 +258,12 @@ C              call exchange_tlist(I,ICH,STEP,DTK)
           CALL KSREG
       END IF
 *
-*       Re-activate any dormant binary.
+*       Re-activate any dormant binary against the c.m. of the remaining
+*       chain (the other members are ghosts; JLIST held no member list
+*       here, and the index of the closest body in JLIST(2) can be zero).
       IF (I.GT.N.AND.JESC.EQ.0) THEN
-          CALL RENEW(I)
+          JLIST(1) = ICH
+          CALL RENEW(I,1)
       END IF
 *
 *       Prepare c.m. check.

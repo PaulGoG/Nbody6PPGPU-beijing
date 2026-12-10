@@ -415,7 +415,7 @@ C      TIME = MIN(TBLOCK,TIME)
                   CALL FPOLY2(I5,I5,0)
 *     Add I5 into DELAY LIST
                   call delay_store_tlist(I5)
-                  IF (I5.GT.N) CALL RENEW(I5)
+                  IF (I5.GT.N) CALL RENEW(I5,NCH)
                   IF (NCH.EQ.6) THEN
 *     Remove ghost from ghost list
                       call delay_remove_tlist(I6,STEP,DTK)
@@ -423,7 +423,7 @@ C      TIME = MIN(TBLOCK,TIME)
                       CALL FPOLY2(I6,I6,0)
 *     Add I6 into DELAY LIST
                       call delay_store_tlist(I6)
-                      IF (I6.GT.N) CALL RENEW(I6)
+                      IF (I6.GT.N) CALL RENEW(I6,NCH)
                   END IF
               END IF
           END IF
@@ -436,8 +436,10 @@ C      TIME = MIN(TBLOCK,TIME)
 *       Check re-initialization of dormant super-hard binaries (I3, I4).
           IF (MAX(I3,I4).GT.N) THEN
               I = MAX(I3,I4)
-              CALL RENEW(I)
-              IF (MIN(I3,I4).GT.N.AND.I3.NE.I4) CALL RENEW(MIN(I3,I4))
+              CALL RENEW(I,NCH)
+              IF (MIN(I3,I4).GT.N.AND.I3.NE.I4) THEN
+                  CALL RENEW(MIN(I3,I4),NCH)
+              END IF
           END IF
 *       Include initialization of #I5/I6 before KS calls change address.
       ELSE IF (NCH.GE.5.AND.I5.GT.0) THEN
@@ -447,7 +449,7 @@ C      TIME = MIN(TBLOCK,TIME)
           CALL FPOLY2(I5,I5,0)
 *     Add I5 into DELAY LIST
           call delay_store_tlist(I5)
-          IF (I5.GT.N) CALL RENEW(I5)
+          IF (I5.GT.N) CALL RENEW(I5,NCH)
           IF (NCH.EQ.6) THEN
 *     Remove ghost from ghost list
               call delay_remove_tlist(I6,STEP,DTK)
@@ -455,7 +457,7 @@ C      TIME = MIN(TBLOCK,TIME)
               CALL FPOLY2(I6,I6,0)
 *     Add I6 into DELAY LIST
               call delay_store_tlist(I6)
-              IF (I6.GT.N) CALL RENEW(I6)
+              IF (I6.GT.N) CALL RENEW(I6,NCH)
            END IF
       END IF
 *
@@ -508,7 +510,7 @@ C      TIME = MIN(TBLOCK,TIME)
           call delay_remove_tlist(JCOMP,STEP,DTK)
           CALL NBLIST(JCOMP,RS0)
           CALL FPOLY1(JCOMP,JCOMP,0)
-          CALL RENEW(JCOMP)
+          CALL RENEW(JCOMP,NCH)
           CALL FPOLY1(ICOMP,ICOMP,0)
           CALL FPOLY2(ICOMP,ICOMP,0)
           CALL FPOLY2(JCOMP,JCOMP,0)
