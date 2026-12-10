@@ -29,6 +29,12 @@
 *     Remove ICH from NXTLST FIRST
       CALL delay_REMOVE_TLIST(ICH,STEP,DTK)
 
+*       Global coordinates of the members as they are now: the differential
+*       correction below reads XC & UC, which still held the members of
+*       before an ABSORB or REDUCE (the slot of a new member that of the
+*       last body to leave it, possibly a perturber now at that place).
+      CALL XCPRED(0)
+*
 *       Initialize force polynomials (include differential force correction).
       CALL FPOLY1(ICH,ICH,0)
       DO 5 K = 1,3
