@@ -10,7 +10,9 @@
 *
 *
 *       Re-determine global chain index & perturber list after switching.
-      DO 10 I = IFIRST,N
+*       The reference body can be the c.m. of a dormant pair (REDUCE), and
+*       c.m. bodies move when a pair is removed or a single escapes.
+      DO 10 I = IFIRST,NTOT
           IF (NAME(I).EQ.0) THEN
               ICH = I
 *       Update the chain perturber list consistently with new sequence.

@@ -21,16 +21,29 @@
 *       A member is the body of its name NAMEC, a single body or the c.m.
 *       of a dormant pair; the member whose name no body carries is the
 *       reference body, the one body of NAME = 0 (its name is in NAME0).
-*       The reference body is searched by that name: ICH is not updated
-*       when a c.m. body is moved (CHFIND looks among the singles only).
-      IREF = ICH
+*       The reference body is searched by that name and not taken from
+*       ICH, which is current only after a call of CHFIND.
+      IREF = 0
+      NZ = 0
       DO 3 J = IFIRST,NTOT
-          IF (NAME(J).EQ.0) IREF = J
+          IF (NAME(J).EQ.0) THEN
+              IREF = J
+              NZ = NZ + 1
+          END IF
     3 CONTINUE
-      IF (IREF.NE.ICH.AND.rank.EQ.0) THEN
-          WRITE (6,4)  TIME+TOFF, ICH, IREF, N, NTOT
-    4     FORMAT (' WARNING!   CHDATA   STALE ICH   T ICH IREF N NTOT ',
-     &                                               F12.5,4I9)
+      IF ((IREF.NE.ICH.OR.NZ.NE.1).AND.rank.EQ.0) THEN
+          WRITE (6,4)  TIME+TOFF, ICH, IREF, NZ, N, NTOT
+    4     FORMAT (' WARNING!   CHDATA   STALE ICH   T ICH IREF NZ N',
+     &            ' NTOT ',F12.5,5I9)
+      END IF
+*       Without a body of NAME = 0 no member can be placed: zero addresses
+*       (OUTPUT skips them) and no coordinates.
+      IF (NZ.EQ.0) THEN
+          DO 6 L = 1,NCH
+              JLIST(L) = 0
+              BODYJ(L) = 0.0
+    6     CONTINUE
+          RETURN
       END IF
       DO 2 L = 1,NCH
           JLIST(L) = IREF
