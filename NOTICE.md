@@ -355,28 +355,39 @@ the same source as `v2026.07.6`).
   chain (`hrplot.F` skips NAME = 0 and massless bodies), and the output of KZ(46) writes a dormant pair as one body;
   position and velocity in `conf.3` are single precision, so the orbit of a pair far below 10⁻⁷ of its distance from
   the origin is not resolved there, dormant or not.
-- `chterm.f`, `renew.f`, `reduce.f`, `chfind.f`: chain terminations and reductions with pairs [v2026.07.30].
-  Four faults, found with planted models of a heavy body and many tight pairs, three of which ended on
-  v2026.07.29 with `rem Error: Index … not in NXTLST` and an abort. (1) `CHTERM` kept the names of two
-  perturbers to find them again after `KSREG` has moved the bodies of the first single locations; a termination
-  that forms a second pair moves two more, and a perturber left with the address of a KS component was handed to
-  the step list, which aborted. All names are kept. (2) `RENEW` re-activates a dormant pair against "all chain
-  members", read from JLIST(1..NCH); `REDUCE` calls it with the escaper and the closest body there, the latter
-  possibly zero, so the correction of `ECOLL` was formed with other bodies or read below the arrays. `RENEW`
-  takes the number of bodies and leaves JLIST unchanged; `REDUCE` passes the c.m. of the remaining chain. (3)
-  When the chain released a dormant pair together with another member as an escaping binary, `REDUCE` called
-  `KSREG` with the c.m. of the pair as a component: the pair was never re-activated, its components stayed
-  massless and the c.m. went on as a single body under its c.m. name. `KSREG` is called for two single bodies
-  only; otherwise both are initialized as they are and the pair is re-activated. (4) `CHFIND` followed the
-  reference body of a chain among the single bodies only; it can be the c.m. of a dormant pair, which moves when
-  a pair is removed or a single body escapes. The search covers the c.m. bodies. With the four, the eight
-  planted models reach END RUN in a build with array-bound checks, and outside merged hierarchies every
-  snapshot carries every name once with its mass; the five models that ended before have the same energy record
-  as on v2026.07.29. Not covered: the energy of some of these models jumps at a chain reduction (by 70 units in
-  one, in a model that did not reach that time before, and by 14 in another on v2026.07.29 as well), which the
-  check of `ADJUST` does not see when a snapshot interval shorter than the adjustment interval lets `OUTPUT`
-  book the change first; `conf.3` of a quadruple or higher hierarchy still carries a member under the name of
-  a c.m. body or without mass.
+- `chterm.f`, `renew.f`, `reduce.f`, `chfind.f`, `reinit.f`: chain terminations, reductions and absorptions
+  [v2026.07.30]. Five faults, found with planted models of a heavy body and many tight pairs, three of which ended
+  on v2026.07.29 with `rem Error: Index … not in NXTLST` and an abort. (1) `CHTERM` kept the names of two perturbers
+  to find them again after `KSREG` has moved the bodies of the first single locations; a termination that forms a
+  second pair moves two more, and a perturber left with the address of a KS component was handed to the step list,
+  which aborted. All names are kept. (2) `RENEW` re-activates a dormant pair against a list of bodies read from
+  JLIST(1..NCH), which is the member list neither in `REDUCE` (the escaper and the closest body, possibly zero) nor,
+  by then, in `CHTERM` (JLIST(1:2) re-used for `FCLOSE`, with a dummy entry that can be NTOT + 1, for which `NBPOT`
+  predicts a body that does not exist). The caller passes the list: the members in `CHTERM`; in `REDUCE` the c.m. of
+  the remaining chain, and the member released with the pair when there is one. The correction of `ECOLL` is booked
+  for a perturbed pair only, since `ENERGY` resolves a pair against its perturbers and takes an unperturbed one as a
+  point mass. (3) When the chain released a dormant pair together with another member as an escaping binary,
+  `REDUCE` called `KSREG` with the c.m. of the pair as a component: the pair was never re-activated, its components
+  stayed massless and the c.m. went on as a single body under its c.m. name. `KSREG` is called for two single bodies
+  only; otherwise both are initialized as they are and the pair is re-activated; the two stay unregularized until
+  the standard search takes them. (4) `CHFIND` followed the reference body of a chain among the single bodies only;
+  it can be the c.m. of a dormant pair, which moves when a pair is removed or a single body escapes. The search
+  covers the c.m. bodies. (5) `REINIT`, called after every absorption and reduction, formed the differential force
+  of the perturbers on the chain members (`CHFIRR`) before it updated the members' global coordinates (`XCPRED`);
+  the slot of a newly absorbed member still held the position of the last body that left it, and when that body had
+  just escaped and was a perturber the c.m. received a force of 10⁹ (a chain of six left at 54 velocity units, the
+  energy of the run rose by 70 units). `XCPRED` comes first, as in `CHINIT`. Runs with chains differ from
+  v2026.07.29 from the first absorption or reduction on, by (5). Of eight planted models, seven reach END RUN (also
+  in a build with array-bound checks) with every name and mass kept outside merged hierarchies and three-body
+  subsystems; the largest energy change of one snapshot interval is 1.8 % of the total energy. On v2026.07.29 three
+  abort and one changes its energy by 98 % in one interval (14 units). Not covered: the eighth model stalls at t =
+  1.33 with steps of 2⁻³⁹ after a chain of six that had absorbed a merged hierarchy with its inner pair resolved
+  (the model that ended on v2026.07.29 with the change of 14 units), the block loop running on without the time
+  advancing; the termination depends on the predictions that `RENEW` makes for the members through `NBPOT`, for a
+  reason not understood; the check of `ADJUST` does not see an energy change that `OUTPUT` books first, which
+  happens with a snapshot interval below the adjustment interval; `conf.3` of a quadruple or higher hierarchy
+  carries a member under the name of a c.m. body or without mass, and the members of an active three- or four-body
+  regularization are written as ghosts.
 - From upstream `dev`, cherry-picked with their authorship: supernova ghosts removed from neighbour and
   perturber lists in `mdot.F`, ghost guards in `coal.f`, `chterm.f`, `expel.f`, `expel2.f`; `lagr.f`
   cumulative statistics and initialised radii under KZ(8) = 0; the Eggleton IMF exponent in `imf2.f`; HDF5
