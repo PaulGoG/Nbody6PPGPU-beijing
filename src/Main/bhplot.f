@@ -97,8 +97,11 @@ c$$$      end if
             TTIME = TIME
             CALL JPRED_INT(IBL,TTIME)
 *     Do KS transformation even perturber list is zero
-            JPAIR = 2*KVEC(IBH)-1 
-            IF(LIST(1,JPAIR).EQ.0) THEN
+*     KSRES2 and GAMMA take the pair, LIST the first component (the
+*     component index went to all three: another pair was resolved, or
+*     the bodies of a pair that does not exist were overwritten).
+            JPAIR = KVEC(IBH)
+            IF(LIST(1,2*JPAIR-1).EQ.0) THEN
                ZZ = 1.0
 *     Distinguish between low and high-order prediction of U & UDOT.
                IF (GAMMA(JPAIR).GT.1.0D-04) ZZ = 0.0
