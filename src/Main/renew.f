@@ -1,4 +1,4 @@
-      SUBROUTINE RENEW(I,NP)
+      SUBROUTINE RENEW(I,NP,LISTM)
 *
 *
 *       Re-activation of dormant KS binary.
@@ -7,6 +7,7 @@
       INCLUDE 'common6.h'
       COMMON/CHAINC/  XC(3,NCMAX),UC(3,NCMAX),BODYC(NCMAX),ICH,
      &                LISTC(LMAX)
+      INTEGER  LISTM(*)
 *
 *
 *       Restore masses of binary components and initialize time.
@@ -40,12 +41,14 @@
 *       Obtain coordinates & velocities of unperturbed binary.
       CALL RESOLV(IPAIR,1)
 *
-*       Copy the NP bodies of JLIST to JPERT for routine NBPOT: the global
+*       Copy the NP bodies of LISTM to JPERT for routine NBPOT: the global
 *       indices of all chain members at a termination (the pair's own c.m.
-*       among them is skipped in NBPOT), the c.m. body of the remaining
-*       chain when the pair leaves it (REDUCE).
+*       among them is skipped in NBPOT); the c.m. body of the remaining
+*       chain, and a body released with the pair, when it leaves a chain
+*       (REDUCE). The caller's list is its own: JLIST is no member list in
+*       CHTERM once FCLOSE has taken its first entries, nor in REDUCE.
       DO 1 L = 1,NP
-          JPERT(L) = JLIST(L)
+          JPERT(L) = LISTM(L)
     1 CONTINUE
 *
 *       Evaluate potential energy with respect to inner components.
@@ -68,6 +71,10 @@
           CALL KSLIST(IPAIR)
           CALL KSPOLY(IPAIR,1)
       END IF
+*
+*       An unperturbed pair is a point mass for ENERGY (PHICOR resolves a
+*       pair against its perturbers only): no correction is booked for it.
+      IF (LIST(1,I1).EQ.0) DPHI = 0.0D0
 *
 *       Subtract binding energy from temporary save in ECOLL.
       EB = BODY(I1)*BODY(I2)*H(IPAIR)/BODY(I)

@@ -8,7 +8,7 @@
       PARAMETER  (NMX=10,NMX2=2*NMX,NMX3=3*NMX,NMX4=4*NMX,
      &            NMX8=8*NMX,NMXm=NMX*(NMX-1)/2)
       REAL*8  M,MASS,MC,MIJ,MKK,R2(NMX,NMX),ANG(3)
-      INTEGER  IJ(NMX),NAMEJ(6),NAMLC(LMAX)
+      INTEGER  IJ(NMX),NAMEJ(6),NAMLC(LMAX),JMEM(6)
       COMMON/CHAIN1/  XCH(NMX3),VCH(NMX3),M(NMX),
      &                ZZ(NMX3),WC(NMX3),MC(NMX),
      &                XI(NMX3),PI(NMX3),MASS,RINV(NMXm),RSUM,MKK(NMX),
@@ -123,6 +123,12 @@
      &            ' IFIRST NTOT NAMEC ',2I8,1P,E11.3,0P,3I8,6I8)
           ICM = ICH
       END IF
+*
+*       Keep the global indices of the members for RENEW (JLIST(1:2) are
+*       re-used for FCLOSE below, with dummy entries that can lie above NTOT).
+      DO 12 L = 1,NCH
+          JMEM(L) = JLIST(L)
+   12 CONTINUE
 *
 *       Modify identification list for special cases NCH = 2 & NCH = 3.
       IF (NCH.EQ.2) THEN
@@ -415,7 +421,7 @@ C      TIME = MIN(TBLOCK,TIME)
                   CALL FPOLY2(I5,I5,0)
 *     Add I5 into DELAY LIST
                   call delay_store_tlist(I5)
-                  IF (I5.GT.N) CALL RENEW(I5,NCH)
+                  IF (I5.GT.N) CALL RENEW(I5,NCH,JMEM)
                   IF (NCH.EQ.6) THEN
 *     Remove ghost from ghost list
                       call delay_remove_tlist(I6,STEP,DTK)
@@ -423,7 +429,7 @@ C      TIME = MIN(TBLOCK,TIME)
                       CALL FPOLY2(I6,I6,0)
 *     Add I6 into DELAY LIST
                       call delay_store_tlist(I6)
-                      IF (I6.GT.N) CALL RENEW(I6,NCH)
+                      IF (I6.GT.N) CALL RENEW(I6,NCH,JMEM)
                   END IF
               END IF
           END IF
@@ -436,9 +442,9 @@ C      TIME = MIN(TBLOCK,TIME)
 *       Check re-initialization of dormant super-hard binaries (I3, I4).
           IF (MAX(I3,I4).GT.N) THEN
               I = MAX(I3,I4)
-              CALL RENEW(I,NCH)
+              CALL RENEW(I,NCH,JMEM)
               IF (MIN(I3,I4).GT.N.AND.I3.NE.I4) THEN
-                  CALL RENEW(MIN(I3,I4),NCH)
+                  CALL RENEW(MIN(I3,I4),NCH,JMEM)
               END IF
           END IF
 *       Include initialization of #I5/I6 before KS calls change address.
@@ -449,7 +455,7 @@ C      TIME = MIN(TBLOCK,TIME)
           CALL FPOLY2(I5,I5,0)
 *     Add I5 into DELAY LIST
           call delay_store_tlist(I5)
-          IF (I5.GT.N) CALL RENEW(I5,NCH)
+          IF (I5.GT.N) CALL RENEW(I5,NCH,JMEM)
           IF (NCH.EQ.6) THEN
 *     Remove ghost from ghost list
               call delay_remove_tlist(I6,STEP,DTK)
@@ -457,7 +463,7 @@ C      TIME = MIN(TBLOCK,TIME)
               CALL FPOLY2(I6,I6,0)
 *     Add I6 into DELAY LIST
               call delay_store_tlist(I6)
-              IF (I6.GT.N) CALL RENEW(I6,NCH)
+              IF (I6.GT.N) CALL RENEW(I6,NCH,JMEM)
            END IF
       END IF
 *
@@ -510,7 +516,7 @@ C      TIME = MIN(TBLOCK,TIME)
           call delay_remove_tlist(JCOMP,STEP,DTK)
           CALL NBLIST(JCOMP,RS0)
           CALL FPOLY1(JCOMP,JCOMP,0)
-          CALL RENEW(JCOMP,NCH)
+          CALL RENEW(JCOMP,NCH,JMEM)
           CALL FPOLY1(ICOMP,ICOMP,0)
           CALL FPOLY2(ICOMP,ICOMP,0)
           CALL FPOLY2(JCOMP,JCOMP,0)
