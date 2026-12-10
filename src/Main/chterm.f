@@ -8,7 +8,7 @@
       PARAMETER  (NMX=10,NMX2=2*NMX,NMX3=3*NMX,NMX4=4*NMX,
      &            NMX8=8*NMX,NMXm=NMX*(NMX-1)/2)
       REAL*8  M,MASS,MC,MIJ,MKK,R2(NMX,NMX),ANG(3)
-      INTEGER  IJ(NMX),NAMEJ(6)
+      INTEGER  IJ(NMX),NAMEJ(6),NAMLC(LMAX)
       COMMON/CHAIN1/  XCH(NMX3),VCH(NMX3),M(NMX),
      &                ZZ(NMX3),WC(NMX3),MC(NMX),
      &                XI(NMX3),PI(NMX3),MASS,RINV(NMXm),RSUM,MKK(NMX),
@@ -380,13 +380,11 @@ C      TIME = MIN(TBLOCK,TIME)
       IF (NCH.GE.5) I5 = JLIST(5)
       IF (NCH.EQ.6) I6 = JLIST(6)
 *
-*       Copy name of two first perturbers in case of exchange in KSREG.
-      IF (LISTC(1).GT.0) THEN
-          NAMC2 = NAME(LISTC(2))
-          IF (LISTC(1).GT.1) THEN
-              NAMC3 = NAME(LISTC(3))
-          END IF
-      END IF
+*       Copy names of all perturbers in case of exchange in KSREG.
+      NBC1 = LISTC(1) + 1
+      DO 66 L = 2,NBC1
+          NAMLC(L) = NAME(LISTC(L))
+   66 CONTINUE
 *
 *       Save global indices of #I3 & I4 for initialization of second KS pair.
       IF (KS2.GT.0) THEN
@@ -575,21 +573,21 @@ C      TIME = MIN(TBLOCK,TIME)
       END IF
 *
 *       Replace any old perturbers that have been exchanged in KSREG.
-      IF (LISTC(1).GT.0.AND.LISTC(2).LT.IFIRST) THEN
+*       Each new KS pair takes the first two single locations and moves
+*       the bodies found there; a second pair (KS2) moves two more, so up
+*       to four perturbers have a new address (two names were kept).
+      NBC1 = LISTC(1) + 1
+      DO 93 L = 2,NBC1
+          IF (LISTC(L).GE.IFIRST) GO TO 93
           DO 92 J = IFIRST,N
-              IF (NAME(J).EQ.NAMC2) THEN
-                  LISTC(2) = J
-              ELSE IF (LISTC(1).GT.1.AND.NAME(J).EQ.NAMC3) THEN
-                  LISTC(3) = J
-              END IF
+              IF (NAME(J).EQ.NAMLC(L)) LISTC(L) = J
    92     CONTINUE
-      END IF
+   93 CONTINUE
 *
 *       Initialize the perturbers to improve derivatives (same locations).
-      NBC1 = LISTC(1) + 1
       DO 95 L = 2,NBC1
           J = LISTC(L)
-          IF (J.GT.N) GO TO 95
+          IF (J.GT.N.OR.J.LT.IFIRST) GO TO 95
 *       Skip ghosts: FPOLY1/FPOLY2 (-> STEPS) would overwrite the ghost
 *       markers STEP > DTK(1) and STEPR = 1.0E+06, and DELAY_STORE_TLIST
 *       would then re-insert the ghost into the active part of NXTLST
