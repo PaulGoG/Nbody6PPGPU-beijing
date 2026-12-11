@@ -413,6 +413,25 @@ the same source as `v2026.07.6`).
   another pair was resolved, or two other bodies received coordinates from stale KS variables, and the black hole's
   own pair was not resolved. `NBINT` wrote the "no neighbour" value of the nearest-body index at the body's index in
   an array ordered by list position (builds without the SIMD library).
+- `delay_add_tlist.f`: bodies started at a block time [v2026.07.31]. A body whose force polynomials are started
+  inside a block (a new c.m., the bodies that `KSREG` moves at a chain termination, the perturbers that `CHTERM`
+  starts anew) waits in a delay list and enters the step list when it is due no later than the next block. The
+  routine took the time of the next block from the first body of the step list alone. After a chain termination at
+  a block time the bodies still due at that time can all wait in the delay list; the first body of the step list is
+  then due later, and every delayed body due up to that later time was added at once. A body started at the pending
+  block time, with a step commensurate with it, was then a member of that block for a step of zero length (thirty
+  perturbers in one planted model, which stopped in the zero-interval test of `REGCOR_GPU`: the open point of
+  v2026.07.30). A body added before another that is due earlier could also put the next block after the due time of
+  that other one (in a second model, in five blocks, three bodies were integrated where they were not due and three
+  were left out of their block, without a stop). The next block time is now the earliest due time over the step
+  list and the delay list, so that the bodies added are those of the next block and no others. Evidence: with a
+  check of every block against the due times of its bodies (a diagnostic, not part of the code) the eight planted
+  models have no such block, where two of them had on v2026.07.30; all eight reach END RUN in a build with
+  array-bound checks, with every name and mass kept, the largest energy change of one snapshot interval 0.5 % of
+  the total energy. Models without chains write the same snapshot files as before (twelve pairs among 265 bodies,
+  785 files; 24 pairs among 1000 bodies; 1024 bodies without pairs). Runs with chains differ from v2026.07.30 from
+  the first termination at which the two rules add different bodies, also where no block was wrong before: the
+  order of the step list changes with the block at which a body enters it.
 - From upstream `dev`, cherry-picked with their authorship: supernova ghosts removed from neighbour and
   perturber lists in `mdot.F`, ghost guards in `coal.f`, `chterm.f`, `expel.f`, `expel2.f`; `lagr.f`
   cumulative statistics and initialised radii under KZ(8) = 0; the Eggleton IMF exponent in `imf2.f`; HDF5
