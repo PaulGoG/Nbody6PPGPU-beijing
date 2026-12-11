@@ -413,25 +413,34 @@ the same source as `v2026.07.6`).
   another pair was resolved, or two other bodies received coordinates from stale KS variables, and the black hole's
   own pair was not resolved. `NBINT` wrote the "no neighbour" value of the nearest-body index at the body's index in
   an array ordered by list position (builds without the SIMD library).
-- `delay_add_tlist.f`: bodies started at a block time [v2026.07.31]. A body whose force polynomials are started
-  inside a block (a new c.m., the bodies that `KSREG` moves at a chain termination, the perturbers that `CHTERM`
-  starts anew) waits in a delay list and enters the step list when it is due no later than the next block. The
-  routine took the time of the next block from the first body of the step list alone. After a chain termination at
-  a block time the bodies still due at that time can all wait in the delay list; the first body of the step list is
-  then due later, and every delayed body due up to that later time was added at once. A body started at the pending
-  block time, with a step commensurate with it, was then a member of that block for a step of zero length (thirty
-  perturbers in one planted model, which stopped in the zero-interval test of `REGCOR_GPU`: the open point of
-  v2026.07.30). A body added before another that is due earlier could also put the next block after the due time of
-  that other one (in a second model, in five blocks, three bodies were integrated where they were not due and three
-  were left out of their block, without a stop). The next block time is now the earliest due time over the step
-  list and the delay list, so that the bodies added are those of the next block and no others. Evidence: with a
-  check of every block against the due times of its bodies (a diagnostic, not part of the code) the eight planted
-  models have no such block, where two of them had on v2026.07.30; all eight reach END RUN in a build with
-  array-bound checks, with every name and mass kept, the largest energy change of one snapshot interval 0.5 % of
-  the total energy. Models without chains write the same snapshot files as before (twelve pairs among 265 bodies,
-  785 files; 24 pairs among 1000 bodies; 1024 bodies without pairs). Runs with chains differ from v2026.07.30 from
-  the first termination at which the two rules add different bodies, also where no block was wrong before: the
-  order of the step list changes with the block at which a body enters it.
+- `delay_add_tlist.f`: the bodies of the next block [v2026.07.31]. A body whose force polynomials are started
+  inside a block (a new c.m., the single bodies that `KSREG` moves at a chain termination, the perturbers that
+  `CHTERM` starts anew, the neighbours that mass loss and collisions restart) waits in a delay list and enters the
+  step list when it is due no later than the next block. The routine took the time of the next block from the
+  first body of the step list. After a chain termination at a block time the bodies still due at that time can all
+  wait in the delay list; the first body of the step list is then due later, and delayed bodies due up to that
+  later time were added, in the order of the delay list, until one of a deeper level lowered the limit. A body
+  started at the pending block time, with a step commensurate with it, was then a member of that block for a step
+  of zero length (thirty bodies in one planted model, the perturbers of the ended chain and the new c.m., which
+  stopped in the zero-interval test of `REGCOR_GPU`: the open point of v2026.07.30). A body added before another
+  that is due earlier could also move the next block past the due time of that other one (in a second model, in
+  five blocks, three bodies were integrated where they were not due and three were left out of their block,
+  without a stop). The next block time is now the earliest due time over the step list and the delay list, and the
+  bodies added are those of the next block and no others. Evidence: with a check of every block against the due
+  times of its bodies (a diagnostic, not part of the code) the eight planted models, a model without chains and
+  one with stellar evolution have no such block, where two of the planted models had on v2026.07.30; all eight
+  reach END RUN in a build with array-bound checks, with every name and mass kept. The energy record is of the same
+  order on both trees (the largest change of one snapshot interval is 0.9 % on both) and is not what the correction
+  is judged by. Scope: nothing changes while no delayed body is due before the first body of the step list. The
+  models without chains write the same snapshot files as before (twelve pairs among 265 bodies; 24 pairs among
+  1000 bodies; 1024 bodies without pairs; 1000 bodies with stellar evolution over 40 time units). Of the eight chain
+  models one writes the same files, one the same up to the stop of v2026.07.30, and six differ from the first chain
+  termination at which the two rules add different bodies, also where no block was wrong before: the members of
+  the blocks are then the same and the order of the step list is not, and that order decides between equal
+  candidates of the regularization search. The same can happen wherever several restarted bodies wait in the delay
+  list. Not covered: a body in the delay list that is overdue (due before the last block, by a fault elsewhere)
+  now holds the other delayed bodies back by one block, where the rule before added them; the diagnostic counts no
+  such body in any of these runs.
 - From upstream `dev`, cherry-picked with their authorship: supernova ghosts removed from neighbour and
   perturber lists in `mdot.F`, ghost guards in `coal.f`, `chterm.f`, `expel.f`, `expel2.f`; `lagr.f`
   cumulative statistics and initialised radii under KZ(8) = 0; the Eggleton IMF exponent in `imf2.f`; HDF5
