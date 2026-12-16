@@ -462,7 +462,9 @@ C      TIME = MIN(TBLOCK,TIME)
       END IF
 *
 *       Perform KS regularization of dominant components (ICOMP < JCOMP).
+      KSDOM = 0
       IF (JCOMP.LE.N) THEN
+          KSDOM = 1
 *     Remove ghost from list
          call delay_remove_tlist(ICOMP,STEP,DTK)
          call delay_remove_tlist(JCOMP,STEP,DTK)
@@ -510,27 +512,49 @@ C      TIME = MIN(TBLOCK,TIME)
           call delay_remove_tlist(JCOMP,STEP,DTK)
           CALL NBLIST(JCOMP,RS0)
           CALL FPOLY1(JCOMP,JCOMP,0)
-          CALL RENEW(JCOMP)
           CALL FPOLY1(ICOMP,ICOMP,0)
           CALL FPOLY2(ICOMP,ICOMP,0)
           CALL FPOLY2(JCOMP,JCOMP,0)
 *     Add icomp and jcomp into DELAY LIST
           call delay_store_tlist(ICOMP)
           call delay_store_tlist(JCOMP)
+*       Re-activate once both have a step (as for I3 to I6 above): RENEW
+*       takes the unperturbed interval from the step of the c.m., which
+*       before FPOLY2 is the ghost marker 2*DTK(1). Both dominant members
+*       can be dormant pairs (ICOMP was left dormant, its components
+*       without mass for the rest of the run). FPOLY1 and FPOLY2 take a
+*       pair without perturbers as its c.m., whether renewed or not.
+          CALL RENEW(JCOMP)
+          IF (ICOMP.GT.N) CALL RENEW(ICOMP)
       END IF
 *
-*       Check for high-velocity ejection with outwards hyperbolic motion.
+*       Check for high-velocity ejection with outwards hyperbolic motion,
+*       from the new KS pair or, when the dominant members stay separate
+*       (a dormant pair among them), from their centre of mass.
       RIJ2 = 0.0
       VIJ2 = 0.0
       RDOT = 0.0
       IF (NCH.EQ.3) THEN
+          IF (KSDOM.GT.0) THEN
+              BDOM = BODY(NTOT)
+          ELSE
+              BDOM = BODY(ICOMP) + BODY(JCOMP)
+          END IF
           DO 74 K = 1,3
-              RIJ2 = RIJ2 + (X(K,I3) - X(K,NTOT))**2
-              VIJ2 = VIJ2 + (XDOT(K,I3) - XDOT(K,NTOT))**2
-              RDOT = RDOT + (X(K,I3) - X(K,NTOT))*
-     &                      (XDOT(K,I3) - XDOT(K,NTOT))
+              IF (KSDOM.GT.0) THEN
+                  XDOM = X(K,NTOT)
+                  VDOM = XDOT(K,NTOT)
+              ELSE
+                  XDOM = (BODY(ICOMP)*X(K,ICOMP) +
+     &                    BODY(JCOMP)*X(K,JCOMP))/BDOM
+                  VDOM = (BODY(ICOMP)*XDOT(K,ICOMP) +
+     &                    BODY(JCOMP)*XDOT(K,JCOMP))/BDOM
+              END IF
+              RIJ2 = RIJ2 + (X(K,I3) - XDOM)**2
+              VIJ2 = VIJ2 + (XDOT(K,I3) - VDOM)**2
+              RDOT = RDOT + (X(K,I3) - XDOM)*(XDOT(K,I3) - VDOM)
    74     CONTINUE
-          HI = 0.5*VIJ2 - (BODY(I3) + BODY(NTOT))/SQRT(RIJ2)
+          HI = 0.5*VIJ2 - (BODY(I3) + BDOM)/SQRT(RIJ2)
           IF (HI.GT.0.0.AND.RDOT.GT.0.0.AND.KZ(37).GT.0) THEN
                CALL HIVEL(I3)
           END IF

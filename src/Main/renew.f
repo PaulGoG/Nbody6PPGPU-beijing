@@ -33,12 +33,8 @@
 *       c.m. dates from before the chain: none is given to TPERT).
       IMINR(I) = 0
       CALL TPERT(IPAIR,GMIN,DT)
-*       TPERT then returns the step of the c.m. At one call of CHTERM (the
-*       dominant pair's second body is a dormant c.m.) that step is still
-*       the ghost marker 2*DTK(1), and the pair is left unperturbed for
-*       about the largest block step. Open: limiting it to one period
-*       there changed the energy of a planted model by 5 % in one output
-*       interval, for a reason not found.
+*       TPERT then returns the step of the c.m., which every caller has
+*       set by FPOLY2 (the ghost marker 2*DTK(1) stands before that).
 *
 *       Specify unperturbed motion (subject to DT > 0).
       K = 1 + INT(MIN(0.5D0*DT/TK,1.0D+09))
