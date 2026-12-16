@@ -18,8 +18,24 @@
           JJ = LIST(L,I1)
           IF (JJ.EQ.ICH) J = JJ
     1 CONTINUE
-*       Exit if chain c.m. not identified.
-      IF (J.EQ.0) GO TO 30
+*       The chain is no perturber of the internal motion: correct the force
+*       on the c.m. when the chain has the pair on its own list (as for a
+*       single body in NBINT_COR), or the pair feels the mass of the chain
+*       at its c.m. and the chain feels the pair at its members.
+      IF (J.EQ.0) THEN
+          NP1 = LISTC(1) + 1
+          DO 2 L = 2,NP1
+              IF (LISTC(L).EQ.II) THEN
+                  DO 3 K = 1,3
+                      DX(K) = X(K,II)
+                      DV(K) = XDOT(K,II)
+    3             CONTINUE
+                  CALL FCHAIN(II,1,DX,DV,FIRR,FD)
+                  GO TO 30
+              END IF
+    2     CONTINUE
+          GO TO 30
+      END IF
 *
 *       Obtain chain c.m. force on each KS component for diff correction.
       BODYIN = 1.0/BODY(II)

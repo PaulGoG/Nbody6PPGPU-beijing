@@ -142,13 +142,19 @@ c$$$          if(rank.eq.0.and.time.gt.23.17335927486419678) stop
 ***** Note:------------------------------------------------------------**
 c$$$          print*,'70 CHFIRR I FIRR',I,FIRR(1:3),'K',K,'N',NAME(K)
 *     --07/31/14 23:24-lwang-end----------------------------------------*
-*       Decide appropriate summation (c.m. approximation or components).
-          IF (K.GT.N) then
-             if (RIJ2.LT.CMSEP2*R(K-N)**2) THEN
-                KDUM = 2*(K - N) - 1
-                K = KDUM
-                GO TO 55
-             end if
+*       Decide appropriate summation (c.m. approximation or components,
+*       with the test of the first loop: the stars of an unperturbed pair
+*       are not predicted). The components act on every member of the
+*       chain. They were taken against the c.m. of the chain here, which
+*       gave back the point-mass force just subtracted: a chain of 0.1
+*       length units was drawn to a pair that passed the empty place of
+*       its c.m., and the pair was not drawn to the chain.
+          IF (K.GT.N) THEN
+              J1 = 2*(K - N) - 1
+              IF (RIJ2.LT.CMSEP2*R(K-N)**2.AND.LIST(1,J1).GT.0) THEN
+                  KDUM = J1
+                  K = KDUM
+              END IF
           END IF
 *
 *       Obtain perturbation on each component.
@@ -183,30 +189,6 @@ c$$$              print*,'48 DR2I',DR2I,'IM',IM,'K',K,'KDUM',KDUM
                   IF (KDUM.GT.0) K = KDUM
               END IF
    50     CONTINUE
-          GO TO 70
-*
-*       Sum over individual components of pair #J using c.m. approximation.
-   55     DR2 = 0.0
-          DRDV = 0.0
-          DO 60 L = 1,3
-              DX(L) = X(L,K) - XI(L)
-              DV(L) = XDOT(L,K) - XIDOT(L)
-              DR2 = DR2 + DX(L)**2
-              DRDV = DRDV + DX(L)*DV(L)
-   60     CONTINUE
-          DR2I = 1.0/DR2
-          DR3I = BODY(K)*DR2I*SQRT(DR2I)
-          DRDV = 3.0*DRDV*DR2I
-*
-*       Add force & first derivative.
-          DO 65 L = 1,3
-              FIRR(L) = FIRR(L) + DX(L)*DR3I
-              FD(L) = FD(L) + (DV(L) - DX(L)*DRDV)*DR3I
-   65     CONTINUE
-          IF (K.EQ.KDUM) THEN
-              K = K + 1
-              GO TO 55
-          END IF
    70 CONTINUE
 *
 *     --07/31/14 23:39-lwang-debug--------------------------------------*
