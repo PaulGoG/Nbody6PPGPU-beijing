@@ -5,6 +5,8 @@
 *       ------------------------
 *
       INCLUDE 'common6.h'
+      COMMON/CHAINC/  XC(3,NCMAX),UC(3,NCMAX),BODYC(NCMAX),ICH,
+     &                LISTC(LMAX)
 *
 *
 *       Set c.m. index and initialize scalars.
@@ -18,7 +20,7 @@ C      NNB1 = LIST(1,I) + 1
       IF (LIST(1,I).EQ.0) THEN
 C      IF (NNB1.LE.1) THEN
           DT = 2.0*STEPR(I)
-          GO TO 20
+          GO TO 40
       END IF
 *
 C*       Find the most likely perturbers (first approach & maximum force).
@@ -107,6 +109,28 @@ C      END IF
       DT = MIN(DT,4.0D0*STEP(I))
       DT = MAX(DT,0.0D0)
 *
-   20 RETURN
+*       Include the members of a chain, which can come to the pair while
+*       the c.m. #ICH stays away (exchanges: the largest speed is taken).
+   20 IF (NCH.GT.0) THEN
+          SEMI = -0.5*BODY(I)/H(IPAIR)
+          ECC2 = (1.0 - R(IPAIR)/SEMI)**2 + TDOT2(IPAIR)**2/
+     &                                                 (BODY(I)*SEMI)
+          RI = SEMI*(1.0 + SQRT(ECC2))*(2.0*BODY(ICH)/
+     &                                        (BODY(I)*GA))**0.3333
+          R2 = 1.0D+20
+          V2 = 0.0D0
+          DO 30 L = 1,NCH
+              R2 = MIN(R2,(XC(1,L) - X(1,I))**2 +
+     &                    (XC(2,L) - X(2,I))**2 +
+     &                    (XC(3,L) - X(3,I))**2)
+              V2 = MAX(V2,(UC(1,L) - XDOT(1,I))**2 +
+     &                    (UC(2,L) - XDOT(2,I))**2 +
+     &                    (UC(3,L) - XDOT(3,I))**2)
+   30     CONTINUE
+          DT = MIN(DT,(SQRT(R2) - RI)/SQRT(V2))
+          DT = MAX(DT,0.0D0)
+      END IF
+*
+   40 RETURN
 *
       END

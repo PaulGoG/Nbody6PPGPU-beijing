@@ -5,6 +5,8 @@
 *       -----------------------
 *
       INCLUDE 'common6.h'
+      COMMON/CHAINC/  XC(3,NCMAX),UC(3,NCMAX),BODYC(NCMAX),ICH,
+     &                LISTC(LMAX)
       REAL*8  MBHDTU
 *
 *
@@ -59,6 +61,14 @@
           W2 = X(2,J) - X(2,I)
           W3 = X(3,J) - X(3,I)
           RSEP2 = W1*W1 + W2*W2 + W3*W3
+*       Adopt the nearest member of a chain instead of its c.m.
+          IF (NCH.GT.0.AND.J.EQ.ICH) THEN
+              DO 8 K = 1,NCH
+                  RSEP2 = MIN(RSEP2,(XC(1,K) - X(1,I))**2 +
+     &                              (XC(2,K) - X(2,I))**2 +
+     &                              (XC(3,K) - X(3,I))**2)
+    8         CONTINUE
+          END IF
 *       Include any merged c.m. or chain c.m. bodies in the fast test.
           IF (RSEP2.LT.RCRIT2.OR.NAME(J).LE.0) THEN
               RIJ3 = RSEP2*SQRT(RSEP2)
