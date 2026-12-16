@@ -444,8 +444,8 @@ c$$$      call mpi_barrier(MPI_COMM_WORLD,ierr)
                   IPAIR = KPAIR
                   JCLOSE = N + JPAIR
               END IF
-*       Check reduction of c.m. index (JPAIR becomes JPAIR - 1 if > IPAIR).
-              IF (JPAIR.GT.IPAIR) JCLOSE = JCLOSE - 1
+*       The termination of IPAIR can change the index of JCLOSE: DELAY
+*       finds it again by its name.
               IF (KZ(26).LT.2.OR.(CHINERT(JPAIR).AND.
      &            MIN(SEMI0,SEMI2).LT.0.01*RIJ)) THEN
 *       Replace unperturbed near-synchronous binary by inert body in CHAIN
@@ -475,11 +475,6 @@ c$$$      call mpi_barrier(MPI_COMM_WORLD,ierr)
           ELSE
               KS2 = JPAIR
           END IF
-*       The c.m. index of the inert second binary (JCLOSE > N, set above)
-*       was already reduced by one for JPAIR > IPAIR; a second reduction
-*       here for KZ(27) <= 0 made it N + JPAIR - 2, which is N for two
-*       pairs, and SETSYS then took the triple branch with body N as the
-*       third member and left the components of the first pair orphaned.
 *       Terminate smallest pair first and reduce second index if higher.
 *         CALL KSTERM
 C          IF (KS2.GT.KSPAIR) KS2 = KS2 - 1

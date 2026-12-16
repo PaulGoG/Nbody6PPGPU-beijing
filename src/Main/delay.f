@@ -7,8 +7,10 @@
       INCLUDE 'common6.h'
       COMMON/SAVEIT/  IPH0,KS0,KCH0,KS20,JC0,JCL0,PCR0
 *       Names of the pair and intruder of a deferred request and the pair
-*       count at its time (verified before the request is carried out).
-      COMMON/SAVEIT2/ NMA0,NMB0,NMJ0,NMJ20,NP0
+*       count at its time (verified before the request is carried out);
+*       names of the c.m. bodies that are to join the chain as they are
+*       (JCLOSE, JCMAX), whose indices change with the termination.
+      COMMON/SAVEIT2/ NMA0,NMB0,NMJ0,NMJ20,NP0,NMCL0,NMCM0
 *
 *
 *       Check for saving KS pointers from IMPACT or termination at TBLOCK.
@@ -31,6 +33,10 @@
               NMJ0 = NAME(JCOMP)
           END IF
           NP0 = NPAIRS
+          NMCL0 = 0
+          NMCM0 = 0
+          IF (JCLOSE.GT.N) NMCL0 = NAME(JCLOSE)
+          IF (JCMAX.GT.N) NMCM0 = NAME(JCMAX)
       ELSE
 *       Copy relevant indices for delayed KS termination.
           IPHASE = IPH0
@@ -110,6 +116,25 @@
 *
 *       Terminate binary in triple or widest binary-binary collision pair.
           CALL KSTERM
+*
+*       Find the pairs that join the chain by their names: KSTERM has
+*       moved the last pair to the place of the terminated one. (A pair
+*       that has been terminated itself is not found: its components are
+*       members already.) The index was lowered by one before for a pair
+*       behind the terminated one, the rule of the code before REMOVE_KS,
+*       and the pair in front of the intended one entered the chain.
+          IF (NMCL0.NE.0) THEN
+              JCLOSE = 0
+              DO 5 J = N+1,NTOT
+                  IF (NAME(J).EQ.NMCL0) JCLOSE = J
+    5         CONTINUE
+          END IF
+          IF (NMCM0.NE.0) THEN
+              JCMAX = 0
+              DO 6 J = N+1,NTOT
+                  IF (NAME(J).EQ.NMCM0) JCMAX = J
+    6         CONTINUE
+          END IF
 *
 *       See whether chain regularization indicator should be switched on.
           IF (KCHAIN.GT.0) THEN

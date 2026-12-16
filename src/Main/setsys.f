@@ -80,7 +80,7 @@
 *       Check for addition of binary (NCH <= 4).
       IF (JCMAX.GT.N.AND.NCH.LE.4) THEN
           KSP2 = JCMAX - N
-          IF (KSP2.GT.KSPAIR) KSP2 = KSP2 - 1
+*       (index after the termination of the first pair, set in DELAY)
           KSPAIR = KSP2
           JCOMP = 0
 *       Save current members to prevent over-writing in KSTERM.
