@@ -364,11 +364,11 @@
       CALL TRANSX
       NSTEP1 = NSTEP1 + 1
 
-*     Predict and determine the new perturber list
-      IF(MOD(NSTETP1,10).EQ.0) THEN
-         CALL XCPRED(2)
-         CALL CHLIST(0)
-      END IF
+*     Predict and determine the new perturber list at every step (the test
+*     that stood here, every tenth step, was on a misspelt name without a
+*     value and was always true).
+      CALL XCPRED(2)
+      CALL CHLIST(0)
       TPR0 = TPR
 *
 *       Save new step during standard integration for subsequent restart.
