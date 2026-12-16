@@ -118,6 +118,9 @@ C
          IF (I.GT.N)  THEN
 *     Binding energy at center of mass position without binary members
             IPAIR = I - N
+*     A pair that is dormant in a chain and is its reference body: the c.m.
+*     carries the mass of the chain, the stars none. It is summed itself.
+            IF (BODY(2*IPAIR-1)+BODY(2*IPAIR).EQ.0.0D0) JMIN = 1
          END IF
 *     
          POTJ = 0.D00
@@ -244,7 +247,14 @@ c$$$         print*, 'phi: ',phidbl(ifirst:ifirst+5)
               I1 = 2*(I - N) - 1
               PHIDBL(I1) = PHIDBL(I1) + DPHI1
               PHIDBL(I1+1) = PHIDBL(I1+1) + DPHI2
-              POT = POT + BODY(I1)*PHIDBL(I1) + BODY(I1+1)*PHIDBL(I1+1)
+              IF (BODY(I1) + BODY(I1+1).GT.0.0D0) THEN
+                  POT = POT + BODY(I1)*PHIDBL(I1) +
+     &                        BODY(I1+1)*PHIDBL(I1+1)
+              ELSE
+*       The stars of a pair that is dormant in a chain have no mass; its
+*       c.m. carries the chain when it is the reference body.
+                  POT = POT + BODY(I)*PHIDBL(I)
+              END IF
           END IF
    20 CONTINUE
 *

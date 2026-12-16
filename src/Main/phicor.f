@@ -16,6 +16,10 @@
           DO 10 L = NNB+1,2,-1
               J = LIST(L,I)
               IF (J.LE.N) GO TO 40
+*       Skip a c.m. whose stars have no mass (a ghost, or a pair that is
+*       dormant in a chain): it counts as one body.
+              J1 = 2*(J - N) - 1
+              IF (BODY(J1) + BODY(J1+1).LE.0.0D0) GO TO 10
               RIJ2 = 0.0
               DO 5 K = 1,3
                   RIJ2 = RIJ2 + (X(K,I) - X(K,J))**2
@@ -45,8 +49,14 @@
               DO 12 K = 1,3
                   RIJ2 = RIJ2 + (X(K,I) - X(K,J))**2
    12         CONTINUE
-*       Treat case of close perturbing binary more carefully below.
-              IF (J.LE.N.OR.RIJ2.GT.CMSEP2*RMIN2) THEN
+*       Treat case of close perturbing binary more carefully below (a c.m.
+*       whose stars have no mass counts as one body).
+              JX = J
+              IF (J.GT.N) THEN
+                  J1 = 2*(J - N) - 1
+                  IF (BODY(J1) + BODY(J1+1).LE.0.0D0) JX = 0
+              END IF
+              IF (JX.LE.N.OR.RIJ2.GT.CMSEP2*RMIN2) THEN
                   RI1 = 0.0
                   RI2 = 0.0
                   DO 15 K = 1,3
