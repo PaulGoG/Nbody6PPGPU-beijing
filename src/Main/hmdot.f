@@ -165,8 +165,13 @@
       DO 20 K = 1,4
           UM(K,IMERGE) = C2*UM(K,IMERGE)
           UMDOT(K,IMERGE) = C1*UMDOT(K,IMERGE)
-*       Note no need to update XREL & VREL for RESTART (c.m. error cancels).
    20 CONTINUE
+*       Scale the relative state as well (R = U**2, V = 2*U*UDOT/R): the
+*       restart does not need it, but the members in OUTPUT are placed by it.
+      DO 25 K = 1,3
+          XREL(K,IMERGE) = C2**2*XREL(K,IMERGE)
+          VREL(K,IMERGE) = C1/C2*VREL(K,IMERGE)
+   25 CONTINUE
 *
 *       Reduce mass of relevant component (ghost is original second member).
       ZMU0 = CM(1,IMERGE)*CM(2,IMERGE)/ZMB0

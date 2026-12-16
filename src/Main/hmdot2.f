@@ -142,6 +142,8 @@
       R(JPAIR) = 0.0D0
       DO 20 K = 1,4
           U(K,JPAIR) = C2*U(K,JPAIR)
+*       RESOLV takes U0 (the restored pair had the size before the loss).
+          U0(K,JPAIR) = U(K,JPAIR)
           UDOT(K,JPAIR) = C1*UDOT(K,JPAIR)
           R(JPAIR) = R(JPAIR) + U(K,JPAIR)**2
    20 CONTINUE
