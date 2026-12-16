@@ -89,11 +89,11 @@
                IMINR(1:NTOT) = 1
                DO I = IFIRST,2*NBIN0
                   IF(NAME(I).LE.2*NBIN0) THEN
-                     IF(MOD(I,2).EQ.0.AND.NAME(I-1).EQ.NAME(I)-1) THEN
-                        IMINR(I) = I - 1
-                     ELSE IF(MOD(I,2).EQ.1
-     &                       .AND.NAME(I+1).EQ.NAME(I)+1) THEN
-                        IMINR(I) = I + 1
+*     (nested: NAME(0) would be read for I = 1 in one condition)
+                     IF(MOD(I,2).EQ.0) THEN
+                        IF(NAME(I-1).EQ.NAME(I)-1) IMINR(I) = I - 1
+                     ELSE
+                        IF(NAME(I+1).EQ.NAME(I)+1) IMINR(I) = I + 1
                      END IF
                   END IF
                END DO

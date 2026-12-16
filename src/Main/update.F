@@ -374,19 +374,23 @@ c$$$         END IF
       END IF
 *
 *       Update list of high velocity particles containing c.m. members.
- 110  L = 2
- 125  IF (LISTV(L).EQ.IPAIRCM) THEN
-*     Remove old c.m.
+ 110  NNB = LISTV(1)
+*       (The membership was that of the list treated before, and an empty
+*       list was searched: an address outside LISTV, or LISTV(1) = -1.)
+      L = 2
+ 125  IF (L.GT.NNB + 1) GO TO 130
+      IF (LISTV(L).EQ.IPAIRCM) THEN
+*     Remove old c.m. (the last member takes its place and is tested).
          LISTV(L) = LISTV(NNB+1)
-         LISTV(1) = LISTV(1) - 1
-         GO TO 130
-      END IF
-*     Replace ilast c.m. to new position (ipair c.m.)
- 130  IF(LISTV(L).EQ.ILASTCM) LISTV(L) = IPAIRCM
-      IF(L.LT.LISTV(1)+1) THEN
-         L = L + 1
+         NNB = NNB - 1
+         LISTV(1) = NNB
          GO TO 125
       END IF
+*     Replace ilast c.m. to new position (ipair c.m.)
+      IF (LISTV(L).EQ.ILASTCM) LISTV(L) = IPAIRCM
+      L = L + 1
+      GO TO 125
+ 130  CONTINUE
 *
       RETURN
 *
