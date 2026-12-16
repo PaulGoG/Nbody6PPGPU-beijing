@@ -18,10 +18,11 @@
       COMMON/ECHAIN/  ECH
       COMMON/POTDEN/  RHO(NMAX),XNDBL(NMAX),PHIDBL(NMAX)
 *      COMMON/NNBCOT/  nnbave
-      REAL*8  X1(3,4),V1(3,4),UI(4),VI(4),XREL2(3),VREL2(3)
+      REAL*8  UI(4),VI(4),XREL2(3),VREL2(3),XD(3,2),VD(3,2)
       REAL*4  XS(3,NMAX),VS(3,NMAX),BODYS(NMAX),RHOS(NMAX),AS(20)
       REAL*4  XJ(3,6),VJ(3,6),BODYJ(6)
       REAL*4  XNS(NMAX),PHI(NMAX)
+      INTEGER  ISWP(2,MMAX)
       CHARACTER*27 OUTFILE
       CHARACTER*28 OUTTAIL
       CHARACTER*20 TCHAR
@@ -370,110 +371,19 @@ c$$$              END IF
    85     CONTINUE
    90 CONTINUE
 *
-*       Replace any ghosts by actual M, R & V (including 2 binaries).
+*       Replace the ghosts of merged hierarchies by the mass, position and
+*       velocity of every member, at the place that carries its name.
+      NSWP = 0
       DO 95 JPAIR = 1,NPAIRS
-         J2 = 2*JPAIR
-         J1 = J2 - 1
-         ICM = N + JPAIR
-*     Determine merger & ghost index for negative c.m. name.
-         IF (NAME(ICM).LT.0.AND.BODY(ICM).GT.0.0) THEN
-*     Include possible quartet [[B,S],S] and quintet [[B,S],B] first.
-            IF (NAME(ICM).LT.-2*NZERO) THEN
-*     Find ghost and merger index at previous hierarchical level.
-               IM = 1
-               DO 92 K = 1,NMERGE
-                  IF (NAMEM(K).EQ.NAME(ICM) + 2*NZERO) IM = K
- 92            CONTINUE
-               JG = N
-               DO 94 K = IFIRST,NTOT
-                  IF (NAMEG(IM).EQ.NAME(K)) JG = K
- 94            CONTINUE
-*     Determine the current ghost and merger index.
-               CALL FINDJ(J1,JG2,IM2)
-*     Distinguish netween quartet and quintet.
-               IF (NAME(J2).LE.NZERO) THEN
-                  IF (JG.LE.N) THEN
-                     BODYS(JG) = REAL(CM(2,IM))
-                     BODYS(J1) = REAL(CM(1,IM2))
-                     BODYS(JG2) = REAL(CM(2,IM2))
-                  ELSE
-                     JP = JG - N
-                     BODYS(2*JP-1) = REAL(CM(3,IM))
-                     BODYS(2*JP) = REAL(CM(4,IM))
-                     BODYS(JG2) = REAL(CM(2,IM2))
-                  END IF
-               ELSE
-                  IF (JG.LE.N) THEN
-                     BODYS(JG) = REAL(CM(2,IM))
-                     BODYS(JG2) = REAL(CM(2,IM2))
-                  ELSE
-                     JP = JG - N
-                     BODYS(2*JP-1) = REAL(CM(3,IM2))
-                     BODYS(2*JP) = REAL(CM(4,IM2))
-                  END IF
-               END IF
-               GO TO 95
-            END IF
-*     
-            CALL FINDJ(J1,J,IM)
-*     Note: J is ghost index and IM is merger index.
-            IF (J.LE.0) GO TO 95
-            BODYS(J1) = REAL(CM(1,IM))
-            BODYS(J) = REAL(CM(2,IM))
-            ZMB = REAL(CM(1,IM) + CM(2,IM))
-*     Form global coordinates and velocities from c.m. with XREL & VREL.
-            DO K = 1,3
-               X1(K,1) = X(K,J1) + CM(2,IM)*XREL(K,IM)/ZMB
-               X1(K,2) = X(K,J1) - CM(1,IM)*XREL(K,IM)/ZMB
-               V1(K,1) = XDOT(K,J1) + CM(2,IM)*VREL(K,IM)/ZMB
-               V1(K,2) = XDOT(K,J1) - CM(1,IM)*VREL(K,IM)/ZMB
-*     
-               XS(K,J1) = REAL(X1(K,1))
-               XS(K,J)  = REAL(X1(K,2))
-               VS(K,J1) = REAL(V1(K,1))
-               VS(K,J)  = REAL(V1(K,2))
-            END DO
-*     Look for ghosts of possible second (i.e. outer) merged binary.
-c$$$            if(rank.eq.0)print*,' after findj t,j1,j2,jpair,j,im=',j1,
-c$$$     &           j2,jpair,j,im
-c$$$            if(rank.eq.0)print*,' after findj nmerge names=',
-c$$$     &           nmerge,name(j1),name(j2),name(icm)
-*     See whether ghost is second merged binary (QUAD) instead of triple.
-            IF (J.GT.N) THEN
-               ICM2 = J
-*     Save outer binary masses as well as second KS component & ghost c.m.
-               IPAIR = ICM2 - N
-               I1 = 2*IPAIR - 1
-               I2 = I1 + 1
-               BODYS(I1) = REAL(CM(3,IM))
-               BODYS(I2) = REAL(CM(4,IM))
-               BODYS(J2) = REAL(CM(2,IM))
-               BODYS(J) = REAL(CM(3,IM) + CM(4,IM))
-*     Copy KS variables to local scalars.
-               DO K = 1,4
-                  UI(K) = U(K,IPAIR)
-                  VI(K) = UDOT(K,IPAIR)
-               END DO
-*     Transform to physical variables and multiply by 4 (momentum formula).
-               CALL KSPHYS(UI,VI,XREL2,VREL2)
-               ZM = CM(3,IM) + CM(4,IM)
-               DO K = 1,3
-                  VREL2(K) = 4.0*VREL2(K)
-                  X1(K,3) = X(K,J2) + CM(4,IM)*XREL2(K)/ZM
-                  X1(K,4) = X(K,J2) - CM(3,IM)*XREL2(K)/ZM
-                  V1(K,3) = XDOT(K,J2) + CM(4,IM)*VREL2(K)/ZM
-                  V1(K,4) = XDOT(K,J2) - CM(3,IM)*VREL2(K)/ZM
-*     
-                  XS(K,I1) = REAL(X1(K,3))
-                  XS(K,I2)  = REAL(X1(K,4))
-                  VS(K,I1) = REAL(V1(K,3))
-                  VS(K,I2)  = REAL(V1(K,4))
-                  XS(K,ICM2) = REAL(X(K,J2))
-                  VS(K,ICM2) = REAL(XDOT(K,J2))
-               END DO
-            END IF
-         END IF
- 95   CONTINUE
+          ICM = N + JPAIR
+          IF (NAME(ICM).LT.0.AND.BODY(ICM).GT.0.0D0) THEN
+              J1 = 2*JPAIR - 1
+              J2 = J1 + 1
+              CALL HIUNFD(JPAIR,NAME(ICM),BODY(J1),X(1,J1),XDOT(1,J1),
+     &                    BODY(J2),X(1,J2),XDOT(1,J2),ICM,
+     &                    BODYS,RHOS,XNS,PHI,XS,VS,NSWP,ISWP)
+          END IF
+   95 CONTINUE
 *
 *       Check modification for chain regularization (case NAME(ICM) = 0).
       JREF = 0
@@ -517,7 +427,17 @@ c$$$     &           nmerge,name(j1),name(j2),name(icm)
                   XS(K,J2) = REAL(XJ(K,L) - BDORM(1,KD)*XREL2(K)/ZM)
                   VS(K,J1) = REAL(VJ(K,L) + BDORM(2,KD)*VREL2(K)/ZM)
                   VS(K,J2) = REAL(VJ(K,L) - BDORM(1,KD)*VREL2(K)/ZM)
+                  XD(K,1) = XJ(K,L) + BDORM(2,KD)*XREL2(K)/ZM
+                  XD(K,2) = XJ(K,L) - BDORM(1,KD)*XREL2(K)/ZM
+                  VD(K,1) = VJ(K,L) + BDORM(2,KD)*VREL2(K)/ZM
+                  VD(K,2) = VJ(K,L) - BDORM(1,KD)*VREL2(K)/ZM
   962         CONTINUE
+*       A dormant pair can be a merged hierarchy.
+              IF (NAMEJ.LT.0) THEN
+                  CALL HIUNFD(IPAIR,NAMEJ,BDORM(1,KD),XD(1,1),VD(1,1),
+     &                        BDORM(2,KD),XD(1,2),VD(1,2),J,
+     &                        BODYS,RHOS,XNS,PHI,XS,VS,NSWP,ISWP)
+              END IF
    98     CONTINUE
       END IF
 *
@@ -564,11 +484,23 @@ c$$$     &           nmerge,name(j1),name(j2),name(icm)
 *       The reference body of a chain carries the data of one member
 *       (CHDATA) and is written under that member's name, not as NAME = 0.
          IF (JREF.GT.0) NAME(JREF) = NAME0
+*       The c.m. of an outer pair and the second star of the inner pair of
+*       a hierarchy have each other's name while merged (HIUNFD).
+         DO 120 L = 1,NSWP
+             NAMEJ = NAME(ISWP(1,L))
+             NAME(ISWP(1,L)) = NAME(ISWP(2,L))
+             NAME(ISWP(2,L)) = NAMEJ
+  120    CONTINUE
          WRITE (3)  NTOT, MODEL, NRUN, NK
          WRITE (3)  (AS(K),K=1,NK),
      &         (BODYS(J),J=1,NTOT),(RHOS(J),J=1,NTOT),(XNS(J),J=1,NTOT),
      &         ((XS(K,J),K=1,3),J=1,NTOT), ((VS(K,J),K=1,3),J=1,NTOT),
      &         (PHI(J),J=1,NTOT),(NAME(J),J=1,NTOT)
+         DO 121 L = NSWP,1,-1
+             NAMEJ = NAME(ISWP(1,L))
+             NAME(ISWP(1,L)) = NAME(ISWP(2,L))
+             NAME(ISWP(2,L)) = NAMEJ
+  121    CONTINUE
          IF (JREF.GT.0) NAME(JREF) = 0
          CLOSE(3)
 

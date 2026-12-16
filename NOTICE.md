@@ -511,6 +511,26 @@ the same source as `v2026.07.6`).
   chain takes it up, with errors of the same order. A build without GPU and SIMD code passes the 25 models tried;
   its energy sum steps by 0.05 while some merged quadruples last, as before these changes (not examined). A build
   with MPI compiles and was not run.
+- `output.F`, new `hiunfd.f`: the members of merged hierarchies in `conf.3` [v2026.07.32]. While a hierarchy is merged its
+  KS pair holds the inner system as one body and the outer body, and the other members are ghosts whose data stand in
+  the merger tables. `OUTPUT` restored a triple [B,S]. In a quadruple [B,B] the second star of the inner pair was
+  written at the position and velocity of the outer pair, under the name of that pair's centre of mass; from the
+  second level on (quartets [[B,S],S] and above) members had a mass at the ghost coordinate of 1e6, the first star the
+  mass of the inner system, or two members each other's names. `HIUNFD` goes down the levels of the tables, whatever
+  their number, and writes mass, position and velocity of every member to the place that carries its name; the second
+  star of the inner pair of a quadruple and the centre of mass of the outer pair, whose names `KSREG` exchanges, are
+  written under their own names. Every star is now in the file once, the second place of the pair of a [B,B]
+  holds the second star of the inner pair, and the entry of every pair that joined holds its mass and centre of mass.
+  Density and potential of a member are those of the centre of mass of the hierarchy. The relative motion inside a
+  hierarchy stays at the phase of the merger, as before, since the engine does not integrate it. Orbits and the other
+  output files do not change. Evidence: in planted systems of eleven kinds down to three levels and in 59 planted
+  models with chains every one of 14800 snapshots holds the names of the initial model with their masses, the centre
+  of mass and the momentum are conserved, and the energy summed over the stars of the file agrees with the total of
+  the engine as in files without a hierarchy (before: up to 60 % of the files with a hierarchy had a wrong name or
+  mass, and the centre of mass was off by up to 1e4 length units). Not covered: the members of a three- or
+  four-body regularization that is active at the time of output (`TRIPLE`, `QUAD`) are written as ghosts beside one
+  body of their summed mass, as before. A tree that is updated has to be configured again: the object list has a new
+  file.
 - From upstream `dev`, cherry-picked with their authorship: supernova ghosts removed from neighbour and
   perturber lists in `mdot.F`, ghost guards in `coal.f`, `chterm.f`, `expel.f`, `expel2.f`; `lagr.f`
   cumulative statistics and initialised radii under KZ(8) = 0; the Eggleton IMF exponent in `imf2.f`; HDF5
