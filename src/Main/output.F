@@ -17,6 +17,7 @@
      &                NAMEM(MMAX),NAMEG(MMAX),KSTARM(MMAX),IFLAG(MMAX)
       COMMON/ECHAIN/  ECH
       COMMON/POTDEN/  RHO(NMAX),XNDBL(NMAX),PHIDBL(NMAX)
+      COMMON/ECHECK/  DEOUT
 *      COMMON/NNBCOT/  nnbave
       REAL*8  UI(4),VI(4),XREL2(3),VREL2(3),XD(3,2),VD(3,2)
       REAL*4  XS(3,NMAX),VS(3,NMAX),BODYS(NMAX),RHOS(NMAX),AS(20)
@@ -52,6 +53,8 @@
       BE(3) = ETOT
       DE = BE(3) - BE(2)
       DETOT = DETOT + DE
+*       Keep the change for the next check in ADJUST (BE(3) is new now).
+      DEOUT = DEOUT + DE
       DE = DE/MAX(ZKIN,ABS(ETOT))
 *       Save sum of relative energy error for main output and accumulate DE.
       ERROR = ERROR + DE

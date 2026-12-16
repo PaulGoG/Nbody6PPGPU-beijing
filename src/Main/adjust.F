@@ -16,6 +16,8 @@
       COMMON/STSTAT/  TINIT,NIR,NIB,NRGL,NKS
       COMMON/CLUMP/   BODYS(NCMAX,5),T0S(5),TS(5),STEPS(5),RMAXS(5),
      &                NAMES(NCMAX,5),ISYS(5)
+*     Change of the energy that OUTPUT has booked since the last check.
+      COMMON/ECHECK/  DEOUT
 *      COMMON/BLKLVL/JHIST(0:NMAX),JHISTR(0:NMAX),JHISTU(0:NMAX)
       SAVE  DTOFF
       DATA  DTOFF /100.0D0/
@@ -133,14 +135,19 @@ c$$$      end if
          BE(2) = BE(3)
          BE(3) = ETOT
          DE = BE(3) - BE(2)
-         DELTA1 = DE
          DETOT = DETOT + DE
+*     Save sum of relative energy error for main output.
+         ERROR = ERROR + DE/MAX(ZKIN,ABS(E(3)))
+*     Include what OUTPUT has booked since the last check: the test in
+*     CHECK holds for the whole interval between two adjustments. (With
+*     DELTAT < DTADJ it saw the change since the last output only.)
+         DE = DE + DEOUT
+         DELTA1 = DE
          DE = DE/MAX(ZKIN,ABS(E(3)))
-*     Save sum of relative energy error for main output and accumulate DE.
-         ERROR = ERROR + DE
          ERRTOT = ERRTOT + DE
       END IF
 *     
+      DEOUT = 0.0D0
 *     Set provisional half-mass radius.
       RSCALE = 0.5*ZMASS**2/POT
 *     
