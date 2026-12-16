@@ -110,10 +110,11 @@
 *    &        WRITE (6,13)  NAME(I1), POT1-POT2, GAMMA(IPAIR)
 *  13         FORMAT ('  CORRECT    NAM DPHI G ',I6,1P,2E10.2)
               DETMP = POT2 - POT1
-*       ENERGY takes the pair as its c.m. up to here and resolves it over
-*       its perturbers from now on: EMERGE takes the difference and the
-*       total is continuous. BE(3), the total of the last check, stays (a
-*       shift by DETMP, which stood here, showed as an energy error).
+*       The potential of ENERGY goes from the c.m. to the two stars when
+*       the pair gets perturbers (PHICOR; a build without GPU and SIMD
+*       code always takes the stars). EMERGE carries the difference. The
+*       total of the last check, BE(3), stays: shifted by DETMP as well, as
+*       it was here, it showed the difference as an energy error.
               EMERGE = EMERGE + DETMP
               GO TO 30
           END IF
