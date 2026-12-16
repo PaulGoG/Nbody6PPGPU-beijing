@@ -8,16 +8,23 @@
 *
 *
 *       Distinguish between single particle and (un)perturbed binary c.m.
+*       A c.m. whose stars have no mass (a pair that is dormant in a chain
+*       and carries it) counts as one body, here and as a neighbour.
       DPHI1 = 0.0
       DPHI2 = 0.0
+      KBODY = 0
       IF (I.LE.N) THEN
+          KBODY = 1
+      ELSE
+          I1 = 2*(I - N) - 1
+          IF (BODY(I1) + BODY(I1+1).LE.0.0D0) KBODY = 1
+      END IF
+      IF (KBODY.GT.0) THEN
           NNB = LIST(1,I)
 *       Search neighbour list backwards until the last c.m. particle.
           DO 10 L = NNB+1,2,-1
               J = LIST(L,I)
               IF (J.LE.N) GO TO 40
-*       Skip a c.m. whose stars have no mass (a ghost, or a pair that is
-*       dormant in a chain): it counts as one body.
               J1 = 2*(J - N) - 1
               IF (BODY(J1) + BODY(J1+1).LE.0.0D0) GO TO 10
               RIJ2 = 0.0

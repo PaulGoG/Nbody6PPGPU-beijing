@@ -63,6 +63,7 @@
               ELSE
 *       The stars of a pair that is dormant in a chain have no mass; its
 *       c.m. carries the chain when it is the reference body.
+                  PHIDBL(I) = PHIDBL(I) + DPHI1
                   POT = POT + BODY(I)*PHIDBL(I)
               END IF
           END IF
