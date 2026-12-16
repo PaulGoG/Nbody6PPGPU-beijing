@@ -40,6 +40,11 @@
           DTU = ((ONE6*A4*A3 - 0.5D0*TDOT2(J))*A2*A3 + 1.0)*A3
 *       Apply safety test near small pericentre or for unperturbed motion.
           IF (DTU.GT.DTAU(J)) DTU = 0.8*DTAU(J)
+*       The expansion can turn negative when the pair is many steps behind
+*       (a pair that is merged before its turn in the block): no limit then
+*       held it, and the components were placed far from the c.m. Same
+*       limit as in RESOLV.
+          IF (A3.GT.0.0D0.AND.DTU.LT.0.0D0) DTU = 0.0D0
           IF (LIST(1,J1).EQ.0) DTU = 0.0
 *
 *       Predict regularized coordinates to third order.
