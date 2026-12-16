@@ -76,8 +76,11 @@
           A3 = X(3,K) - XI(3)
           RIJ2 = A1*A1 + A2*A2 + A3*A3
 *       See whether c.m. approximation applies (ignore unperturbed case).
+*       The stars of a pair that is dormant in a chain have no mass: its
+*       c.m. is taken when it carries the chain (corrected below).
           J = K - N
-          IF (RIJ2.GT.CMSEP2*R(J)**2) THEN
+          IF (RIJ2.GT.CMSEP2*R(J)**2.OR.
+     &        BODY(2*J-1) + BODY(2*J).LE.0.0D0) THEN
               V1 = XDOT(1,K) - VI(1)
               V2 = XDOT(2,K) - VI(2)
               V3 = XDOT(3,K) - VI(3)
@@ -140,8 +143,9 @@ c$$$         call flush(125+rank)
 c$$$      end if
 *     --03/14/14 15:29-lwang-end----------------------------------------*
 *       Check perturbation correction due to regularized chain.
+*       (its reference body can be a c.m.: all perturbers are searched).
    40 IF (NCH.GT.0) THEN
-          DO 45 L = 2,NNB2
+          DO 45 L = 2,NNB0+1
               J = LIST(L,I1)
               IF (J.GT.ICH) GO TO 50
               IF (J.EQ.ICH) THEN

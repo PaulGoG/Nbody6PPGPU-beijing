@@ -8,25 +8,16 @@
 *     Safe for parallel
       COMMON/CHAINC/  XC(3,NCMAX),UC(3,NCMAX),BODYC(NCMAX),ICH,
      &                LISTC(LMAX)
-      REAL*8  XI(3),XIDOT(3),DX(3),DV(3),FIRR(3),FD(3),XIS(3),VIS(3)
+      REAL*8  XI(3),XIDOT(3),DX(3),DV(3),FIRR(3),FD(3)
 *
 *
-*       Use c.m. values for correction of perturbed KS (call from KCPERT).
-      I2 = 0
-      IF (I.LT.IFIRST) THEN
-          IPAIR = KVEC(I)
-          IF (I.EQ.2*IPAIR) I2 = 1
-          ICM = N + IPAIR
-          ttime = time
-          call jpred_int(icm,ttime)
-*       Save local variables for individual chain contributions.
-          DO 1 K = 1,3
-              XIS(K) = XI(K)
-              VIS(K) = XIDOT(K)
-              XI(K) = X(K,ICM)
-              XIDOT(K) = XDOT(K,ICM)
-    1     CONTINUE
-      END IF
+*       Replace the force of the chain taken as one body at its c.m. by the
+*       sum over its members, at the place XI where the caller has added
+*       the former. For a KS component the c.m. of the pair stood for XI in
+*       the first part: KSPERT adds that force at the component, and the
+*       relative perturbation of the pair kept the tide of the mass of the
+*       chain at its c.m. beside the tide of the members (twice the tide of
+*       a distant chain).
 *
 *       Evaluate terms for the original chain c.m. interaction.
       DR2 = 0.0
@@ -57,16 +48,8 @@ c$$$     &        'xch',x(1,ich),'xdc',xdot(1,ich),'fd',fd(1),'t',time
 c$$$         call flush(125+rank)
 c$$$      end if
 *     --03/14/14 15:45-lwang-end----------------------------------------*
-*       Restore XI & XIDOT for KS components (perturbed case).
-      IF (I.LT.IFIRST) THEN
-          DO 12 K = 1,3
-              XI(K) = XIS(K)
-              XIDOT(K) = VIS(K)
-   12     CONTINUE
-      END IF
-*
 *       Resolve chain coordinates & velocities using the predicted c.m.
-      IF (IR.EQ.0.AND.I2.EQ.0) THEN
+      IF (IR.EQ.0) THEN
           CALL XCPRED(0)
       END IF
 *
