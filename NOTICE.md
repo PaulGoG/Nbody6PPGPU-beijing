@@ -441,6 +441,27 @@ the same source as `v2026.07.6`).
   list. Not covered: a body in the delay list that is overdue (due before the last block, by a fault elsewhere)
   now holds the other delayed bodies back by one block, where the rule before added them; the diagnostic counts no
   such body in any of these runs.
+- `chterm.f`, `renew.f`: dormant pairs among the dominant members of an ended chain [v2026.07.32]. When the closest
+  two members at a termination include a dormant pair, no KS pair is formed from them: both are started as they are
+  and the pair is re-activated. Three faults, the first the open point of v2026.07.30. (1) The pair was re-activated
+  before its centre of mass had a step. `RENEW` takes the unperturbed interval from that step, which was still the
+  ghost marker 2 DTK(1), so the pair moved as one body for about half the largest block step, however close the
+  other member was. In eight planted models this happened at 44 terminations; in 40 of them the tide of the other
+  member exceeded the limit of unperturbed motion (2 (m1/m2)(a/R)^3 up to 4e-3 against GMIN = 1e-6), and each of
+  those pairs stayed unperturbed for 2e5 to 2e6 of its periods or until the next chain took it up. The pair is now
+  re-activated after `FPOLY2`, as at every other call: all ten such pairs of the corrected runs are perturbed within
+  1.3 periods. (2) Of two dormant pairs only the second was re-activated. The other kept its mass at the centre of
+  mass and none on its stars for the rest of the run, and the total energy moved by up to 0.3 from one snapshot to
+  the next. Both are re-activated now (four planted cases: no change above 8e-4). (3) The test for a fast escaper
+  from a chain of three measured the third body against the last pair of the list, which is another pair when none
+  was formed; it is measured against the centre of mass of the two dominant members.
+- `unpert.f`: the energy check when a pair becomes perturbed [v2026.07.32]. `ENERGY` counts an unperturbed pair as
+  its centre of mass and a perturbed one by its two stars. The difference of the two potentials goes to `EMERGE`, so
+  that the total is continuous; the total of the last check, `BE(3)`, was shifted by the same amount as well, and
+  the next check reported the difference as an energy error. It is about 1e-7 for a pair that an approaching body
+  begins to perturb, and reached 5e-3 for a pair re-activated beside a massive body (1.4e-2 in the units of the test
+  that halts a run). The shift is taken out. No orbit changes: the snapshot files of eight planted models are the
+  same byte by byte.
 - From upstream `dev`, cherry-picked with their authorship: supernova ghosts removed from neighbour and
   perturber lists in `mdot.F`, ghost guards in `coal.f`, `chterm.f`, `expel.f`, `expel2.f`; `lagr.f`
   cumulative statistics and initialised radii under KZ(8) = 0; the Eggleton IMF exponent in `imf2.f`; HDF5
