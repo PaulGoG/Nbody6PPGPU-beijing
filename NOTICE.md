@@ -445,27 +445,72 @@ the same source as `v2026.07.6`).
   two members at a termination include a dormant pair, no KS pair is formed from them: both are started as they are
   and the pair is re-activated. Three faults, the first the open point of v2026.07.30. (1) The pair was re-activated
   before its centre of mass had a step. `RENEW` takes the unperturbed interval from that step, which was still the
-  ghost marker 2 DTK(1), so the pair moved as one body for about the largest block step, however close the
-  other member was. In eight planted models this happened at 44 terminations; in 40 of them the tide of the other
-  member exceeded the limit of unperturbed motion (2 (m1/m2)(a/R)^3 up to 4e-3 against GMIN = 1e-6), and each of
-  those pairs stayed unperturbed for more than 2e5 of its periods, until the next chain took it up, or to the end of
-  the run. The pair is now
-  re-activated after `FPOLY2`, as at every other call: all ten such pairs of the corrected runs are perturbed within
-  1.3 periods. (2) Of two dormant pairs only the second was re-activated. The other kept its mass at the centre of
-  mass and none on its stars for the rest of the run, and the total energy moved by up to 0.3 from one snapshot to
-  the next. Both are re-activated now (four planted cases: no change above 8e-4). (3) The test for a fast escaper
-  from a chain of three measured the third body against the last pair of the list, which is another pair when none
-  was formed; it is measured against the centre of mass of the two dominant members.
+  ghost marker 2 DTK(1), so the pair moved as one body for about the largest block step, however close the other
+  member was. In eight planted models this happened at 44 terminations; in 40 of them the tide of the other member
+  exceeded the limit of unperturbed motion (2 (m1/m2)(a/R)^3 up to 4e-3 against GMIN = 1e-6), and each of those pairs
+  stayed unperturbed for more than 2e5 of its periods, until the next chain took it up, or to the end of the run. The
+  pair is now re-activated after `FPOLY2`, as at every other call: all ten such pairs of the corrected runs are
+  perturbed within 1.3 periods. (2) Of two dormant pairs only the second was re-activated. The other kept its mass at
+  the centre of mass and none on its stars for the rest of the run, and the total energy moved by up to 0.3 from one
+  snapshot to the next. Both are re-activated now (four planted cases: no change above 8e-4). (3) The test for a fast
+  escaper from a chain of three measured the third body against the last pair of the list, which is another pair when
+  none was formed; it is measured against the centre of mass of the two dominant members.
 - `unpert.f`: the energy check when a pair becomes perturbed [v2026.07.32]. In the builds with SIMD or GPU code
   `ENERGY` counts an unperturbed pair as its centre of mass and a perturbed one by its two stars (`PHICOR`). The
   difference of the two potentials goes to `EMERGE`; the total of the last check, `BE(3)`, was shifted by the same
-  amount as well, and the next check reported the difference as an energy error. It is about 1e-7 for a pair that an approaching body
-  begins to perturb, and reached 5e-3 for a pair re-activated beside a massive body (1.4e-2 in the units of the test
-  that halts a run). The shift is taken out. Orbits change only where a check would have crossed a limit that acts on the run (a
-  halt, a restart with smaller steps, the step control of `KZ(17)`): the snapshot files of eight planted models are
-  the same byte by byte. A remainder is left at the size of the tide that starts the perturbed motion: a single star
-  within the c.m. separation of the pair contributes half of the correction whether the pair is perturbed or not
-  (about 1e-7).
+  amount as well, and the next check reported the difference as an energy error. It is about 1e-7 for a pair that an
+  approaching body begins to perturb, and reached 5e-3 for a pair re-activated beside a massive body (1.4e-2 in the
+  units of the test that halts a run). The shift is taken out. Orbits change only where a check would have crossed a
+  limit that acts on the run (a halt, a restart with smaller steps, the step control of `KZ(17)`): the snapshot files
+  of eight planted models are the same byte by byte. A remainder is left at the size of the tide that starts the
+  perturbed motion: a single star within the c.m. separation of the pair contributes half of the correction whether
+  the pair is perturbed or not (about 1e-7).
+- `chfirr.f`, `kcpert_cor.f`: a pair beside a chain [v2026.07.32]. The force between a chain and a perturber replaces
+  the attraction of the chain's mass at its centre of mass by that of its members. For a pair within a hundred times
+  its own separation of the centre of mass, `CHFIRR` took the second part against the centre of mass as well, which
+  gave back the force just subtracted (NBODY7 has the same form within twenty separations). That holds for a chain
+  that is small against the distance. A chain of five or six members can be 0.1 to 0.2 length units long, with
+  nothing at its centre of mass, and a tight pair that crossed this empty place accelerated the whole chain while
+  the pair itself felt the members: in the passage that was traced the energy is constant to 1e-7 outside the hundred
+  separations and rises by 0.63 inside. The two stars of the pair now act on every member (the loop was there and was
+  not reached), and a pair is resolved only when it is perturbed, since the stars of an unperturbed pair are not
+  predicted. In the other direction `KCPERT_COR` corrected the force of the chain on a perturbed pair only when the
+  chain stood on the perturber list of the pair; otherwise the pair felt the chain as one point. It now takes the
+  correction at the centre of mass of the pair, as `NBINT_COR` does for single bodies.
+- `merge.f`, `reset.f`: the neighbours of a hierarchy [v2026.07.32]. The tidal part of the merger energy is a sum over
+  the neighbours, whose numbers change when the pair is terminated. They were changed as if every later pair moved up
+  by one place; `REMOVE_KS` moves the last pair to the free place and no other. The sum ran over wrong bodies, which
+  matters little for the tide, but it could hold the outer pair twice, and the whole potential between the inner and
+  the outer pair was then booked in `EMERGE` (0.10 and 0.12 at two resets of one model). Orbits do not depend on it.
+- `energy.F`, `energy_mpi.F`, `phicor.f`: a chain carried by a dormant pair [v2026.07.32]. When the reference body of a
+  chain is a dormant pair, its centre of mass carries the mass of the chain and its stars carry none. The potential at
+  that body was multiplied by the masses of the stars, so that half of the potential of the chain in the cluster was
+  missing (the whole of it in a build without GPU and SIMD code), and the correction for close pairs subtracted it at
+  the neighbours. The total energy stepped by 0.05 when such a chain began and back when it ended. Orbits do not
+  depend on it.
+- `exchange_tlist.f`: two bodies of one step level in different lists [v2026.07.32]. The termination of a pair moves
+  the last pair to its place, and the two indices change places in the step list. Within one level the routine did
+  nothing, which is right when both stand in the step list. When one of the two was started in the same block it waits
+  in the delay list; left alone, it took the place of the other in the block being integrated, for a step of zero
+  length. With the regular step due the run stopped in the zero-interval test of `REGCOR_GPU` (one of 96 planted
+  models); otherwise it went on with undefined higher derivatives for one step. This is not confined to chains: a pair
+  that ends in the block in which another is formed is enough (one of seven models without chains, which differs from
+  that block on; the other six write the same files as on v2026.07.31).
+- `chain.f`: the perturber list of the chain is renewed at every step [v2026.07.32]. The test for every tenth step was on
+  a misspelt name that has no value and was always true. The code now says what it did; same trajectories.
+
+  Evidence for the six corrections of the chain and its surroundings together: 96 planted models of 281 bodies (a
+  heavy body, twenty pairs of which eighteen are tight, a few to some tens of chains each, over four time units), 48
+  of them with seeds that were not used to find any fault. On v2026.07.31 90 models end with every check passed, 25
+  snapshot intervals change the total energy by more than 0.03 (the cluster without its pairs has 0.25 to 0.4), and
+  the largest change is 3.1. With the corrections all 96 pass, two intervals exceed 0.03, and the largest change is
+  0.07. That one is the merger energy set to zero when the last hierarchy ends, with the reference of the check set
+  alongside. Not covered: the chain holds six members at most, and a further body that comes close to one of them is
+  integrated outside; the energy can then drift by a few hundredths within 0.004 time units (one case). A triple
+  with a dormant pair that is released at 2e-4 length units is followed by the direct integration until the next
+  chain takes it up, with errors of the same order. A build without GPU and SIMD code passes the 25 models tried;
+  its energy sum steps by 0.05 while some merged quadruples last, as before these changes (not examined). A build
+  with MPI compiles and was not run.
 - From upstream `dev`, cherry-picked with their authorship: supernova ghosts removed from neighbour and
   perturber lists in `mdot.F`, ghost guards in `coal.f`, `chterm.f`, `expel.f`, `expel2.f`; `lagr.f`
   cumulative statistics and initialised radii under KZ(8) = 0; the Eggleton IMF exponent in `imf2.f`; HDF5
