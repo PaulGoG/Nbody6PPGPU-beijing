@@ -563,6 +563,17 @@ the same source as `v2026.07.6`).
   coordinates and velocities as they were, which is harmless for the restart and wrong in `conf.3`. Both are scaled
   now: in planted hierarchies with winds (0.24 % of the mass over three time units) a M of the pairs in `conf.3` is
   constant to 3e-4 (before: the separation was constant and a M fell by 1.5e-3).
+- `adjust.F`, `output.F`: the energy check between two adjustments [v2026.07.32]. With snapshots more frequent than
+  adjustments (DELTAT < DTADJ) `OUTPUT` moves the reference of the check, `BE(3)`, at every snapshot without a test, and
+  `ADJUST` tested the change since the last snapshot only: a planted model went on after its energy had risen by 70
+  units. `OUTPUT` now keeps what it has booked, and `ADJUST` adds it to `DE` and `DELTA`, which it prints and tests.
+  The sum of `DELTA` over a run is then `DETOT` (6.2e-3 in a model in which it was 7e-5 before). A run with
+  DELTAT < DTADJ can stop on an error that went unnoticed; nothing changes for DELTAT >= DTADJ (same files and lines in
+  four models).
+- `update.F`, `intgrt.F`: two reads outside an array [v2026.07.32]. When a pair ends, `UPDATE` corrected the list of
+  high-velocity bodies (`KZ(37) > 0`) with the length of another list: the last member was read at a wrong place, with
+  a build with bounds checks at the address 0, and an empty list was searched, which could leave its length at -1.
+  `INTGRT` read NAME(0) at the start under `KZ(46) > 0`, without an effect.
 - From upstream `dev`, cherry-picked with their authorship: supernova ghosts removed from neighbour and
   perturber lists in `mdot.F`, ghost guards in `coal.f`, `chterm.f`, `expel.f`, `expel2.f`; `lagr.f`
   cumulative statistics and initialised radii under KZ(8) = 0; the Eggleton IMF exponent in `imf2.f`; HDF5
