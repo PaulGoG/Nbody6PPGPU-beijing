@@ -35,7 +35,21 @@
       END IF
 *
 *       Search all single particles & c.m. bodies.
+      NTRY = 0
     1 RCRIT2 = 1.59*RS2
+*       The sphere is doubled and reduced without end when its radius has
+*       no value (a coordinate that is no number): stop with the state.
+*       Accept a truncated list when the members stay outside the limits
+*       (a distant body that sees all others at one distance).
+      NTRY = NTRY + 1
+      IF (NTRY.GT.200.AND..NOT.(RS2.GT.0.0D0.AND.RS2.LT.1.0D+30)) THEN
+          WRITE (6,3)  TTOT, I, NAME(I), BODY(I), (X(K,I),K=1,3),
+     &                 (XDOT(K,I),K=1,3), RS0, IPHASE, NCH, NSUB
+    3     FORMAT (' NBLIST: NO NEIGHBOUR RADIUS   T I NAME BODY X XDOT',
+     &            ' RS0 IPHASE NCH NSUB ',F14.6,2I8,1P,8E12.4,3I4)
+          CALL FLUSH(6)
+          STOP
+      END IF
       NNB = 1
       DO 10 J = IFIRST,NTOT
           RIJ2 = (X(1,I) - X(1,J))**2 + (X(2,I) - X(2,J))**2 +
@@ -81,6 +95,10 @@
    10 CONTINUE
 *
 *       Check membership (NNB > 2 for primordial binaries).
+      IF (NTRY.GT.200.AND.NNB.GT.1) THEN
+          NNB = MIN(NNB,NNBMAX - 1)
+          GO TO 15
+      END IF
       IF (NNB.EQ.1.OR.(I.LE.2*NBIN0.AND.NNB.EQ.2)) THEN
 *       Double the neighbour sphere and try again.
           RS2 = 1.59*RS2
@@ -96,7 +114,7 @@
       END IF
 *
 *       Set neighbour radius and copy list membership.
-      RS(I) = SQRT(RS2)
+   15 RS(I) = SQRT(RS2)
       LIST(1,I) = NNB - 1
       DO 20 L = 2,NNB
           LIST(L,I) = ILIST(L)

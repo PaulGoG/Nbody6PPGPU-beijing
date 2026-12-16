@@ -49,6 +49,15 @@
           END IF
     2 CONTINUE
 *
+*       Exclude the c.m. body of an active triple or quadruple: absorbed,
+*       it was a member of two subsystems, and the one that ended first
+*       placed its bodies about a ghost (coordinates without a value and
+*       an endless search in NBLIST).
+      DO 22 L = 1,NSUB
+          IF ((ISYS(L).EQ.1.OR.ISYS(L).EQ.2).AND.
+     &        NAMES(1,L).EQ.NAME(JCLOSE)) GO TO 10
+   22 CONTINUE
+*
 *       Form the scalar product R*V for sign of radial velocity.
       RDOT = (X(1,JCLOSE) - X(1,ICH))*(XDOT(1,JCLOSE) - XDOT(1,ICH)) +
      &       (X(2,JCLOSE) - X(2,ICH))*(XDOT(2,JCLOSE) - XDOT(2,ICH)) +

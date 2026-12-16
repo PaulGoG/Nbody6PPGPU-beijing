@@ -348,6 +348,12 @@ c$$$          end if
       
 *       Skip all multiple regs on zero option (mergers done by #15 > 0).
       IF (KZ(30).EQ.0) GO TO 100
+*
+*       Exclude the c.m. body of an active triple or quadruple as intruder.
+      DO 17 ISUB = 1,NSUB
+          IF ((ISYS(ISUB).EQ.1.OR.ISYS(ISUB).EQ.2).AND.
+     &        NAME(JCOMP).EQ.NAMES(1,ISUB)) GO TO 100
+   17 CONTINUE
 C*       Allow CHAIN only (#30 = -1) or TRIPLE & QUAD only (#30 < -1).
 C      IF (KZ(30).EQ.-2.AND.KCHAIN.EQ.0) GO TO 100
 *
@@ -400,7 +406,14 @@ c$$$      call mpi_barrier(MPI_COMM_WORLD,ierr)
 *     --01/03/14 13:46-lwang-end----------------------------------------*
 
       JCMAX = 0
-*       Include any close single or c.m. perturber (cf. routine SETSYS).
+*       Include any close single or c.m. perturber (cf. routine SETSYS)
+*       but not the c.m. body of an active triple or quadruple.
+      DO 19 ISUB = 1,NSUB
+          IF (JMAX.GT.0) THEN
+              IF ((ISYS(ISUB).EQ.1.OR.ISYS(ISUB).EQ.2).AND.
+     &            NAME(JMAX).EQ.NAMES(1,ISUB)) JMAX = 0
+          END IF
+   19 CONTINUE
       IF (JMAX.GT.0.AND.JMAX.NE.JCOMP) THEN
          IF(SQRT(RMAX2).LT.MIN(2.0D0*RSUM,RMIN)
      &        .AND.NAME(JMAX).GT.0) THEN
