@@ -42,7 +42,9 @@
 *       Accept a truncated list when the members stay outside the limits
 *       (a distant body that sees all others at one distance).
       NTRY = NTRY + 1
-      IF (NTRY.GT.200.AND..NOT.(RS2.GT.0.0D0.AND.RS2.LT.1.0D+30)) THEN
+      RI2 = X(1,I)**2 + X(2,I)**2 + X(3,I)**2
+      IF (NTRY.GT.200.AND..NOT.(RS2.GT.0.0D0.AND.RS2.LT.1.0D+30.AND.
+     &                          RI2.LT.1.0D+30)) THEN
           WRITE (6,3)  TTOT, I, NAME(I), BODY(I), (X(K,I),K=1,3),
      &                 (XDOT(K,I),K=1,3), RS0, IPHASE, NCH, NSUB
     3     FORMAT (' NBLIST: NO NEIGHBOUR RADIUS   T I NAME BODY X XDOT',
