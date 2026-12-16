@@ -38,12 +38,15 @@
           CALL HIARCH(IPAIR)
       END IF
 *
-*       Save neighbours for correction procedure and rename if moved up.
+*       Save neighbours for correction procedure. KSTERM moves the last
+*       c.m. to the place of the terminated one (REMOVE_KS) and no other:
+*       the rule that stood here (every later c.m. one place up, of the
+*       code before REMOVE_KS) named wrong bodies, and the outer pair of
+*       the hierarchy twice when its place was the one before such a c.m.
       NNB = LIST(1,I) + 1
       DO 4 L = 2,NNB
           J = LIST(L,I)
-          IF (J.GT.I) J = J - 1
-          IF (J.LE.2*NPAIRS.AND.J.GT.2*IPAIR) J = J - 2
+          IF (J.EQ.NTOT) J = I
           JSAVE(L) = J
     4 CONTINUE
 *

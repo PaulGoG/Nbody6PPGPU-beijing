@@ -93,12 +93,12 @@ C              JCOMP1 = JCOMP1 - 1
           END IF
       END IF
 *
-*       Save the neighbours for correction procedure & rename if moved up.
+*       Save the neighbours for correction procedure (KSTERM moves the last
+*       c.m. to the place of the terminated one, see RESET).
       NNB = LIST(1,I)
       DO 15 L = 1,NNB
           J = LIST(L+1,I)
-          IF (J.GT.I) J = J - 1
-          IF (J.LE.2*NPAIRS.AND.J.GT.2*IPAIR) J = J - 2
+          IF (J.EQ.NTOT) J = I
           JSAVE(L) = J
    15 CONTINUE
 *
