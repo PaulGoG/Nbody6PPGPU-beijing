@@ -486,8 +486,35 @@ the same source as `v2026.07.6`).
   chain is a dormant pair, its centre of mass carries the mass of the chain and its stars carry none. The potential at
   that body was multiplied by the masses of the stars, so that half of the potential of the chain in the cluster was
   missing (the whole of it in a build without GPU and SIMD code), and the correction for close pairs subtracted it at
-  the neighbours. The total energy stepped by 0.05 when such a chain began and back when it ended. Orbits do not
-  depend on it.
+  the neighbours. The total energy stepped by 0.05 when such a chain began and back when it ended. `PHICOR` now takes
+  such a centre of mass as one body, as the neighbour of others and as the body whose potential is corrected. Orbits
+  do not depend on it.
+- `fchain.f`, `kspert.f`: the tide of a chain on a pair [v2026.07.32]. `KSPERT` adds the force of the chain as one body at
+  the place of each star of the pair, and `FCHAIN` replaced it by the sum over the members after subtracting it at the
+  centre of mass of the pair. The difference, the tide of the whole chain at its centre of mass, stayed beside the
+  tide of the members: a pair felt twice the tide of a distant chain, and a median of nine times the direct value
+  within 0.003 length units. Both are now evaluated at the star (ratio to the direct sum 1.0 in 1814 samples).
+  `KSPERT` takes the massless pair that carries a chain as one body and looks for the chain among all perturbers.
+- `delay.f`, `impact.f`, `setsys.f`: the second pair of a new chain [v2026.07.32]. A chain formed from two pairs, or with
+  a close pair as a third body, keeps the index of the second pair while the first is terminated. The index was
+  lowered by one for a pair behind the first, as if all later pairs moved up, and the pair in front of the intended
+  one entered the chain (4 of 53 formations, none of 61 now). `DELAY` saves the names of these bodies and finds them
+  again.
+- `chmod_chain.f`, `impact.f`, `nblist.f`: the body that stands for an active triple or quadruple [v2026.07.32]. The chain
+  could absorb it, or take it as a member at its formation. When the first of the two subsystems ended, its bodies
+  were placed about a ghost and had no coordinates, and `NBLIST` searched for neighbours without end: the run hung
+  without a message (three planted models met the case). Such a body is now excluded by its name, as `SEARCH` and the
+  merger branch of `IMPACT` do. `NBLIST` stops with the state of the body when its sphere has no value after 200
+  attempts.
+- `ksres.f`, `ksres2.f`: no negative regularized interval [v2026.07.32]. The expansion that places the stars of a pair at
+  the time of the block turns negative when the pair is many steps behind, as at the formation of a hierarchy before
+  the turn of the pair, and the stars were then placed far from their centre of mass (3 cases in 12 models). The
+  interval is set to zero, as in `RESOLV`.
+- `kslist.f`, `tpert.f`: an unperturbed pair near a chain [v2026.07.32]. Both tests took the chain as one body at its
+  centre of mass, and a pair stayed unperturbed while a member came close: in one model a member passed a pair of
+  semi-major axis 1.2e-5 at 4e-6 with the centre of mass at 1.4e-2, and the energy changed by 1.6. `KSLIST` takes the
+  distance of the nearest member, and `TPERT` ends the unperturbed interval before any member can arrive at the
+  largest speed among them.
 - `exchange_tlist.f`: two bodies of one step level in different lists [v2026.07.32]. The termination of a pair moves
   the last pair to its place, and the two indices change places in the step list. Within one level the routine did
   nothing, which is right when both stand in the step list. When one of the two was started in the same block it waits
@@ -499,17 +526,16 @@ the same source as `v2026.07.6`).
 - `chain.f`: the perturber list of the chain is renewed at every step [v2026.07.32]. The test for every tenth step was on
   a misspelt name that has no value and was always true. The code now says what it did; same trajectories.
 
-  Evidence for the six corrections of the chain and its surroundings together: 96 planted models of 281 bodies (a
-  heavy body, twenty pairs of which eighteen are tight, a few to some tens of chains each, over four time units), 48
-  of them with seeds that were not used to find any fault. On v2026.07.31 90 models end with every check passed, 25
-  snapshot intervals change the total energy by more than 0.03 (the cluster without its pairs has 0.25 to 0.4), and
-  the largest change is 3.1. With the corrections all 96 pass, two intervals exceed 0.03, and the largest change is
-  0.07. That one is the merger energy set to zero when the last hierarchy ends, with the reference of the check set
-  alongside. Not covered: the chain holds six members at most, and a further body that comes close to one of them is
-  integrated outside; the energy can then drift by a few hundredths within 0.004 time units (one case). A triple
-  with a dormant pair that is released at 2e-4 length units is followed by the direct integration until the next
-  chain takes it up, with errors of the same order. A build without GPU and SIMD code passes the 25 models tried;
-  its energy sum steps by 0.05 while some merged quadruples last, as before these changes (not examined). A build
+  Evidence for the corrections around chains together: three sets of 48 planted models of 281 bodies (a heavy body,
+  twenty pairs of which eighteen are tight, about ten chains and nine mergers each, over four time units). The faults
+  were found in the three sets one after the other. On v2026.07.31 135 of the 144 models end with every check passed
+  (the others stop, hang, lose the mass of a star or change the energy by more than the limit that halts a run), 44 snapshot intervals change
+  the total energy by more than 0.03 (the cluster without its pairs has 0.25 to 0.4), and the largest change is 3.1.
+  With the corrections all 144 pass, four intervals exceed 0.03, and the largest change is 0.66; the median over the
+  models of the largest change is 6e-4. Not covered: the chain holds six members at most, and a pair that comes to a
+  chain of five is integrated outside, however close it comes to a member; this is the change of 0.66. The other
+  three, 0.034 to 0.041, belong to close triples that are followed by the direct integration between two mergers. A
+  build with array bounds checks runs 15 of these models, four others and 22 planted hierarchies without a violation. A build
   with MPI compiles and was not run.
 - `output.F`, new `hiunfd.f`: the members of merged hierarchies in `conf.3` [v2026.07.32]. While a hierarchy is merged its
   KS pair holds the inner system as one body and the outer body, and the other members are ghosts whose data stand in
@@ -523,13 +549,14 @@ the same source as `v2026.07.6`).
   holds the second star of the inner pair, and the entry of every pair that joined holds its mass and centre of mass.
   Density and potential of a member are those of the centre of mass of the hierarchy. The relative motion inside a
   hierarchy stays at the phase of the merger, as before, since the engine does not integrate it. Orbits and the other
-  output files do not change. Evidence: in planted systems of eleven kinds down to three levels and in 59 planted
-  models with chains every one of 14800 snapshots holds the names of the initial model with their masses, the centre
-  of mass and the momentum are conserved, and the energy summed over the stars of the file agrees with the total of
-  the engine as in files without a hierarchy (before: up to 60 % of the files with a hierarchy had a wrong name or
-  mass, and the centre of mass was off by up to 1e4 length units). Not covered: the members of a three- or
-  four-body regularization that is active at the time of output (`TRIPLE`, `QUAD`) are written as ghosts beside one
-  body of their summed mass, as before. A tree that is updated has to be configured again: the object list has a new
+  output files do not change. Evidence: in 22 runs of planted systems of eleven kinds down to three levels (726
+  snapshots) and in the 144 models with chains (39368 snapshots, 20592 of them with a hierarchy) every snapshot but
+  one holds the names of the initial model with their masses, the entry of every pair has the mass and the centre of
+  mass of its two stars, and the energy summed over the stars of the file agrees with the total of the engine as in
+  files without a hierarchy (before: 1256 of 2118 files with a hierarchy had a wrong name or mass, and the centre of
+  mass was off by up to 1e4 length units). Not covered, and the one exception: the members of a three- or four-body
+  regularization that is active at the time of output (`TRIPLE`, `QUAD`) are written as ghosts beside one body of
+  their summed mass, as before. A tree that is updated has to be configured again: the object list has a new
   file.
 - From upstream `dev`, cherry-picked with their authorship: supernova ghosts removed from neighbour and
   perturber lists in `mdot.F`, ghost guards in `coal.f`, `chterm.f`, `expel.f`, `expel2.f`; `lagr.f`
