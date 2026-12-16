@@ -509,23 +509,20 @@ the same source as `v2026.07.6`).
 - `ksres.f`, `ksres2.f`: no negative regularized interval [v2026.07.32]. The expansion that places the stars of a pair at
   the time of the block turns negative when the pair is many steps behind, as at the formation of a hierarchy before
   the turn of the pair, and the stars were then placed far from their centre of mass (3 cases in 12 models). The
-  interval is set to zero, as in `RESOLV`.
-- `kslist.f`, `tpert.f`: an unperturbed pair near a chain [v2026.07.32]. Both tests took the chain as one body at its
-  centre of mass, and a pair stayed unperturbed while a member came close: in one model a member passed a pair of
-  semi-major axis 1.2e-5 at 4e-6 with the centre of mass at 1.4e-2, and the energy changed by 1.6. `KSLIST` takes the
-  distance of the nearest member, and `TPERT` ends the unperturbed interval before any member can arrive at the
-  largest speed among them.
-- `exchange_tlist.f`: two bodies of one step level in different lists [v2026.07.32]. The termination of a pair moves
-  the last pair to its place, and the two indices change places in the step list. Within one level the routine did
-  nothing, which is right when both stand in the step list. When one of the two was started in the same block it waits
-  in the delay list; left alone, it took the place of the other in the block being integrated, for a step of zero
-  length. With the regular step due the run stopped in the zero-interval test of `REGCOR_GPU` (one of 96 planted
-  models); otherwise it went on with undefined higher derivatives for one step. This is not confined to chains: a pair
-  that ends in the block in which another is formed is enough (one of seven models without chains, which differs from
-  that block on; the other six write the same files as on v2026.07.31).
-- `chain.f`: the perturber list of the chain is renewed at every step [v2026.07.32]. The test for every tenth step was on
-  a misspelt name that has no value and was always true. The code now says what it did; same trajectories.
-
+  interval is set to zero, as in `RESOLV`. (The short expansion for distant bodies is limited to one step of the pair
+  in either direction, as before.)
+- new `chnear.f`, `kslist.f`, `tpert.f`: an unperturbed pair near a chain [v2026.07.32]. Both tests took the chain as one
+  body at its centre of mass, and a pair stayed unperturbed while a member came close: in one model a member passed a
+  pair of semi-major axis 1.2e-5 at 4e-6 with the centre of mass at 1.4e-2, and the energy changed by 1.6. `CHNEAR`
+  gives both the distance of the nearest member, less the way that a member can cover until the end of the block (the
+  coordinates of the members are those of its beginning), and the largest speed of a member, not below the speed that
+  the energy of the chain can give to the lightest one (a slingshot). `KSLIST` takes the distance, and the chain as a
+  perturber also when its centre of mass is no neighbour of the pair; `TPERT` ends the unperturbed interval before a
+  member can arrive. Evidence: the true tide of the members on every unperturbed pair at every block. In 12 of the
+  models below it exceeded the limit GMIN = 1e-6 in nine before, by a factor of up to 3e6, and in none now. With
+  twelve tight pairs about a triple that ejects its light star (40 runs) 273651 samples in all runs exceeded it
+  before, the largest 1e-3; 1309 samples do now, the largest 4e-5, all within two periods of the pair after the
+  formation of a chain (the rest of an interval that was set before).
   Evidence for the corrections around chains together: three sets of 48 planted models of 281 bodies (a heavy body,
   twenty pairs of which eighteen are tight, about ten chains and nine mergers each, over four time units). The faults
   were found in the three sets one after the other. On v2026.07.31 135 of the 144 models end with every check passed
@@ -547,8 +544,9 @@ the same source as `v2026.07.6`).
   star of the inner pair of a quadruple and the centre of mass of the outer pair, whose names `KSREG` exchanges, are
   written under their own names. Every star is now in the file once, the second place of the pair of a [B,B]
   holds the second star of the inner pair, and the entry of every pair that joined holds its mass and centre of mass.
-  Density and potential of a member are those of the centre of mass of the hierarchy. The relative motion inside a
-  hierarchy stays at the phase of the merger, as before, since the engine does not integrate it. Orbits and the other
+  Density and potential of a member are those of the centre of mass of the hierarchy (of a ghost, when the hierarchy is
+  dormant in a chain). The relative motion inside a hierarchy stays at the phase of the merger, that of an outer pair
+  at its last step before it, as before, since the engine does not integrate it. Orbits and the other
   output files do not change. Evidence: in 22 runs of planted systems of eleven kinds down to three levels (726
   snapshots) and in the 144 models with chains (39368 snapshots, 20592 of them with a hierarchy) every snapshot but
   one holds the names of the initial model with their masses, the entry of every pair has the mass and the centre of
@@ -558,6 +556,13 @@ the same source as `v2026.07.6`).
   regularization that is active at the time of output (`TRIPLE`, `QUAD`) are written as ghosts beside one body of
   their summed mass, as before. A tree that is updated has to be configured again: the object list has a new
   file.
+- `hmdot.f`, `hmdot2.f`: mass loss inside a merged hierarchy [v2026.07.32]. The orbit of a pair inside a hierarchy is widened
+  at constant a M when one of its stars loses mass. For an outer pair `HMDOT2` scaled U and UDOT and left U0, the
+  coordinates that `RESOLV` takes when the hierarchy ends: the pair came back with the separation from before the loss
+  and a velocity that did not fit it, beside the new binding energy. For an inner pair `HMDOT` left the relative
+  coordinates and velocities as they were, which is harmless for the restart and wrong in `conf.3`. Both are scaled
+  now: in planted hierarchies with winds (0.24 % of the mass over three time units) a M of the pairs in `conf.3` is
+  constant to 3e-4 (before: the separation was constant and a M fell by 1.5e-3).
 - From upstream `dev`, cherry-picked with their authorship: supernova ghosts removed from neighbour and
   perturber lists in `mdot.F`, ghost guards in `coal.f`, `chterm.f`, `expel.f`, `expel2.f`; `lagr.f`
   cumulative statistics and initialised radii under KZ(8) = 0; the Eggleton IMF exponent in `imf2.f`; HDF5
