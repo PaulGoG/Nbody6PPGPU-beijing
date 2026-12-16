@@ -110,8 +110,11 @@
 *    &        WRITE (6,13)  NAME(I1), POT1-POT2, GAMMA(IPAIR)
 *  13         FORMAT ('  CORRECT    NAM DPHI G ',I6,1P,2E10.2)
               DETMP = POT2 - POT1
+*       ENERGY takes the pair as its c.m. up to here and resolves it over
+*       its perturbers from now on: EMERGE takes the difference and the
+*       total is continuous. BE(3), the total of the last check, stays (a
+*       shift by DETMP, which stood here, showed as an energy error).
               EMERGE = EMERGE + DETMP
-              BE(3) = BE(3) + DETMP
               GO TO 30
           END IF
           IR = 1
