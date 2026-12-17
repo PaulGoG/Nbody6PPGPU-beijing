@@ -1442,6 +1442,26 @@ C      END IF
 *       Repeat cycle until elapsed computing time exceeds the limit.
       CALL CPUTIM(TCOMP)
       TCOMP = (TCOMP-TTOTA)*60.
+*
+*     End deferred by ADJUST (TCRIT reached with a subsystem active): keep
+*     the zero steps of the subsystems and check after every block; end at
+*     the first block without one, between TCRIT and the next adjustment.
+      IF (TDEFER.GT.0.0D0) THEN
+         IF (NSUB.GT.0) THEN
+            STEPS(1:NSUB) = 0.0D0
+            NTIMER = NMAX
+            GO TO 1
+         END IF
+         CPUTOT = TCOMP
+         IF (rank.EQ.0) WRITE (6,2010) TTOT*TSCALE, TOFF, TIME,
+     &        TIME+TOFF, CPUTOT/60.0, ERRTOT, DETOT
+ 2010    FORMAT (//,9X,'END RUN',3X,' TIME[Myr] =',F8.2,
+     &        '  TOFF/TIME/TTOT=',3F16.8,
+     &        '  CPUTOT =',F7.1,
+     &        '  ERRTOT =',1P,D12.5,'  DETOT =',D12.5)
+         IF (KZ(1).GT.0) CALL MYDUMP(1,1)
+         GO TO 2020
+      END IF
 *     
       IF (TCOMP.LT.CPU) GO TO 1
 *     
@@ -1466,7 +1486,7 @@ C      END IF
       END IF
 *
 *     Determine time interval and step numbers per time unit
-      TIMINT = TIME + TOFF - TINIT
+ 2020 TIMINT = TIME + TOFF - TINIT
 *
 #ifdef PARALLEL
       IF(rank.EQ.0)THEN
@@ -1496,7 +1516,12 @@ C      END IF
       call cputim(tt999)
       if(rank.eq.0)ibarcount=ibarcount+1
       if(rank.eq.0)ttbar = ttbar + (tt999-tt998)*60.
-      CALL MPI_ABORT(MPI_COMM_WORLD,ierr)
+*     A deferred end is a normal end, as in ADJUST.
+      IF (TDEFER.GT.0.0D0) THEN
+         CALL MPI_FINALIZE(ierr)
+      ELSE
+         CALL MPI_ABORT(MPI_COMM_WORLD,ierr)
+      END IF
 #endif
       STOP
 *

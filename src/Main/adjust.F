@@ -408,6 +408,9 @@ C     New (Aug. 1998): P.Kroupa
       IF ((TTOT*TSCALE.GT.TCRITp.OR.TTOT.GT.TCRIT - 20.0*DTMIN
      &     .OR.N.LE.NCRIT).AND.NSUB.GT.0) THEN
          STEPS(1:NSUB) = 0.0D0
+*     INTGRT ends the run at the first block without a subsystem.
+         TDEFER = TTOT
+         NTIMER = NMAX
          if(rank.eq.0) WRITE (6,64) TTOT, NSUB
  64      FORMAT (/,9X,'END RUN DEFERRED   TTOT =',1P,E16.8,
      &           '  NSUB =',I3)

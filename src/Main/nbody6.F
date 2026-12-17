@@ -142,6 +142,8 @@
      &                               KSTART, TCOMP, TCRITP
 *       Reset kstart to input value
           KSTART = KSTART0
+*       A deferred end of the run that wrote the dump does not carry over.
+          TDEFER = 0.0D0
 *       
           IF (NDUMP.GE.3) STOP
 *       Safety indicator preventing repeated restarts set in routine CHECK.

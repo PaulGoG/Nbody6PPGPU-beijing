@@ -37,6 +37,7 @@
       ERRTOT = 0.0D0
       DETOT = 0.0D0
       DEOUT = 0.0D0
+      TDEFER = 0.0D0
       ETCORR = 0.0
       EBIN0 = 0.0D0
       ESUB = 0.0D0
