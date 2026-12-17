@@ -36,15 +36,15 @@
 *
 *       Search all single particles & c.m. bodies.
       NTRY = 0
+      RI2 = X(1,I)**2 + X(2,I)**2 + X(3,I)**2
     1 RCRIT2 = 1.59*RS2
-*       The sphere is doubled and reduced without end when its radius has
-*       no value (a coordinate that is no number): stop with the state.
+*       Stop with the state when a coordinate is no number (the sphere was
+*       doubled and reduced without end) or the radius has no limit.
 *       Accept a truncated list when the members stay outside the limits
 *       (a distant body that sees all others at one distance).
       NTRY = NTRY + 1
-      RI2 = X(1,I)**2 + X(2,I)**2 + X(3,I)**2
-      IF (NTRY.GT.200.AND..NOT.(RS2.GT.0.0D0.AND.RS2.LT.1.0D+30.AND.
-     &                          RI2.LT.1.0D+30)) THEN
+      IF (.NOT.(RI2.LT.1.0D+30).OR.(NTRY.GT.200.AND.
+     &    .NOT.(RS2.GT.0.0D0.AND.RS2.LT.1.0D+30))) THEN
           WRITE (6,3)  TTOT, I, NAME(I), BODY(I), (X(K,I),K=1,3),
      &                 (XDOT(K,I),K=1,3), RS0, IPHASE, NCH, NSUB
     3     FORMAT (' NBLIST: NO NEIGHBOUR RADIUS   T I NAME BODY X XDOT',
