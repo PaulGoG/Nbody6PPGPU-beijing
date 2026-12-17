@@ -594,13 +594,15 @@ the same source as `v2026.07.6`).
   deferral now also sets `TDEFER` (a free word of COMMON/PARAMS/, cleared by `ZERO` and after every read of a dump),
   and `INTGRT` tests after every block, as it does for a stop request: the run ends at the first block without a
   subsystem, with the `END RUN` line of `ADJUST`, the periodic dump (`KZ(2) >= 1`) before it and the final dump
-  (`KZ(1) > 0`) after it. The end then lies between the end time and the next adjustment (the planted model ends at
-  4.00037); outputs keep their grid, and a restart from the final dump continues on it. The totals on that `END RUN`
+  (`KZ(1) > 0`) after it. The end then lies, as a rule, between the end time and the next adjustment (the planted
+  model ends at 4.00037); a chain of more than five members, or of five within RMAXC, does not end on a zero step, and
+  it is deferred again at the next adjustment, as before. Outputs keep their grid, and a restart from the final dump continues on it. The totals on that `END RUN`
   line are those of the last adjustment: the short interval after it is not energy-checked, as for the dump of a stop
   request. In 144 planted chain models every `conf.3` up to the end time is the same as with v2026.07.32; the seven
   that deferred end within 5e-4 of their end time. An MPI run finalizes on this end. Found on the way and left as
   it was: the restart within a run that `CHECK` starts (`KZ(2) >= 2` and an energy error above 5 QE) stops at the
-  read of `comm.1` (end of file); the package does not write `KZ(2) >= 2`.
+  read of `comm.1` (end of file: the unit is left at the end of the restart read), and would bring back the `TCRIT`,
+  `QE` and `DTADJ` of the dump if it read; Nbody6Dynamics refuses `KZ(2) >= 2` from 0.18.1 on.
 - From upstream `dev`, cherry-picked with their authorship: supernova ghosts removed from neighbour and
   perturber lists in `mdot.F`, ghost guards in `coal.f`, `chterm.f`, `expel.f`, `expel2.f`; `lagr.f`
   cumulative statistics and initialised radii under KZ(8) = 0; the Eggleton IMF exponent in `imf2.f`; HDF5
