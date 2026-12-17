@@ -59,6 +59,8 @@ C      END IF
       NTEMP = NDUMP
       CALL MYDUMP(0,2)
       CPU = TCOMP
+*       A deferred end saved in the dump does not carry over.
+      TDEFER = 0.0D0
       NDUMP = NTEMP + 1
 *       Control variable NDUMP used to prevent a third restart.
       ETACOR = 0.5

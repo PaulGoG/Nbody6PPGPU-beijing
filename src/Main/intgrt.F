@@ -1453,6 +1453,8 @@ C      END IF
             GO TO 1
          END IF
          CPUTOT = TCOMP
+*     The dumps of an end in ADJUST: periodic before END RUN, final after.
+         IF (KZ(2).GE.1) CALL MYDUMP(1,2)
          IF (rank.EQ.0) WRITE (6,2010) TTOT*TSCALE, TOFF, TIME,
      &        TIME+TOFF, CPUTOT/60.0, ERRTOT, DETOT
  2010    FORMAT (//,9X,'END RUN',3X,' TIME[Myr] =',F8.2,
