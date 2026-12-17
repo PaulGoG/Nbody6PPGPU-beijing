@@ -264,21 +264,17 @@ C      TIME = MIN(TBLOCK,TIME)
      &         'NCH ECH[NB] V[km/s] ',I7,I4,F8.4,F6.1)
       END IF
 *
-*       Set one ghost index for skipping neighbour list search.
-      JG = ICOMP
-      IF (JG.EQ.ICM) JG = JCOMP
-*
 *       Search all neighbour lists for splitting chain c.m. into components.
       NNB1 = 0
       DO 50 J = IFIRST,NTOT
           NNB2 = LIST(1,J) + 1
           DO 45 L = 2,NNB2
               IF (LIST(L,J).GT.ICM) GO TO 50
-*       Form list of all ICM without one ghost and predict X & XDOT to FDOT.
+*       Form list of all ICM and predict X & XDOT to FDOT. (A list with the
+*       ghost of one member was skipped here as if it held all of them: the
+*       others stayed out of it until the next regular step of body #J.
+*       NBREST adds only what is missing.)
               IF (LIST(L,J).EQ.ICM) THEN
-                  DO 42 K = 2,NNB2
-                      IF (LIST(K,J).EQ.JG) GO TO 50
-   42             CONTINUE
 *       Skip subsystem members.
                   DO 44 K = 1,NCH
                       IF (J.EQ.JLIST(K)) GO TO 50
