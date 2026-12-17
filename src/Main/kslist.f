@@ -5,8 +5,6 @@
 *       -----------------------
 *
       INCLUDE 'common6.h'
-      COMMON/CHAINC/  XC(3,NCMAX),UC(3,NCMAX),BODYC(NCMAX),ICH,
-     &                LISTC(LMAX)
       REAL*8  MBHDTU
 *
 *
@@ -49,7 +47,6 @@
 *
 *       Select new perturbers from the neighbour list.
     6 NNB1 = 1
-      JCH = 0
       NNB2 = LIST(1,I) + 1
 
 *     Don't use jpred here since it will resolve incorrect x i1 and i2
@@ -62,10 +59,11 @@
           W2 = X(2,J) - X(2,I)
           W3 = X(3,J) - X(3,I)
           RSEP2 = W1*W1 + W2*W2 + W3*W3
-*       Leave the c.m. of a chain to the test of its members (below).
+*       Adopt the nearest member of a chain instead of its c.m. (known by
+*       its name: ICH is not current inside KSREG).
           IF (NCH.GT.0.AND.NAME(J).EQ.0) THEN
-              JCH = J
-              GO TO 10
+              CALL CHNEAR(I,J,RN,VN)
+              RSEP2 = MIN(RSEP2,RN**2)
           END IF
 *       Include any merged c.m. or chain c.m. bodies in the fast test.
           IF (RSEP2.LT.RCRIT2.OR.NAME(J).LE.0) THEN
@@ -85,32 +83,6 @@
               END IF
           END IF
    10 CONTINUE
-*
-*       Add the c.m. of a chain when one of its members is within reach (also
-*       if it is no neighbour; the list stays in the order of the indices).
-*       The body is known by its name: ICH is not current inside KSREG.
-      IF (NCH.GT.0.AND.JCH.EQ.0) THEN
-          IF (NAME(ICH).EQ.0.AND.ICH.NE.I) JCH = ICH
-      END IF
-      IF (JCH.GT.0) THEN
-          call jpred(JCH,time,time)
-          CALL CHNEAR(I,JCH,RN,VN)
-          RSEP2 = (X(1,JCH) - X(1,I))**2 + (X(2,JCH) - X(2,I))**2 +
-     &                                     (X(3,JCH) - X(3,I))**2
-          RSEP = MIN(RN,SQRT(RSEP2))
-          IF (RSEP**3.LT.BODY(JCH)*RCRIT3.AND.NNB1.LT.LMAX-2) THEN
-              NNB1 = NNB1 + 1
-              L = NNB1
-    8         IF (L.GT.2) THEN
-                  IF (LIST(L-1,I1).GT.JCH) THEN
-                      LIST(L,I1) = LIST(L-1,I1)
-                      L = L - 1
-                      GO TO 8
-                  END IF
-              END IF
-              LIST(L,I1) = JCH
-          END IF
-      END IF
 *
 *       Ensure at least one perturber first time (max 5 tries except CHAOS).
 *     IF (NNB1.EQ.1.AND.IPHASE.GT.0.AND.NNB2.GT.1.AND.TIME.GT.0.0) THEN
