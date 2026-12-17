@@ -449,8 +449,10 @@ the same source as `v2026.07.6`).
   member was. In eight planted models this happened at 44 terminations; in 40 of them the tide of the other member
   exceeded the limit of unperturbed motion (2 (m1/m2)(a/R)^3 up to 4e-3 against GMIN = 1e-6), and each of those pairs
   stayed unperturbed for more than 2e5 of its periods, until the next chain took it up, or to the end of the run. The
-  pair is now re-activated after `FPOLY2`, as at every other call: all ten such pairs of the corrected runs are
-  perturbed within 1.3 periods. (2) Of two dormant pairs only the second was re-activated. The other kept its mass at
+  pair is now re-activated after `FPOLY2`, as at every other call, and `RENEW` looks for perturbers: with a body inside
+  the limit the unperturbed interval is cut to the step of its centre of mass, so that the pair is tested again after
+  that step (with one unperturbed period, as before, a heavy body came from 7 to 2.6 semi-major axes in one model, and
+  the energy changed by 0.15). Where the step of the centre of mass is longer than the interval, nothing changes. (2) Of two dormant pairs only the second was re-activated. The other kept its mass at
   the centre of mass and none on its stars for the rest of the run, and the total energy moved by up to 0.3 from one
   snapshot to the next. Both are re-activated now (four planted cases: no change above 8e-4). (3) The test for a fast
   escaper from a chain of three measured the third body against the last pair of the list, which is another pair when
@@ -504,8 +506,8 @@ the same source as `v2026.07.6`).
   could absorb it, or take it as a member at its formation. When the first of the two subsystems ended, its bodies
   were placed about a ghost and had no coordinates, and `NBLIST` searched for neighbours without end: the run hung
   without a message (three planted models met the case). Such a body is now excluded by its name, as `SEARCH` and the
-  merger branch of `IMPACT` do. `NBLIST` stops with the state of the body when its sphere has no value after 200
-  attempts.
+  merger branch of `IMPACT` do. `NBLIST` stops with the state of the body when a coordinate has no value or its
+  sphere none after 200 attempts.
 - `ksres.f`, `ksres2.f`: no negative regularized interval [v2026.07.32]. The expansion that places the stars of a pair at
   the time of the block turns negative when the pair is many steps behind, as at the formation of a hierarchy before
   the turn of the pair, and the stars were then placed far from their centre of mass (3 cases in 12 models). The
@@ -514,26 +516,36 @@ the same source as `v2026.07.6`).
 - new `chnear.f`, `kslist.f`, `tpert.f`: an unperturbed pair near a chain [v2026.07.32]. Both tests took the chain as one
   body at its centre of mass, and a pair stayed unperturbed while a member came close: in one model a member passed a
   pair of semi-major axis 1.2e-5 at 4e-6 with the centre of mass at 1.4e-2, and the energy changed by 1.6. `CHNEAR`
-  gives both the distance of the nearest member, less the way that a member can cover until the end of the block (the
-  coordinates of the members are those of its beginning), and the largest speed of a member, not below the speed that
-  the energy of the chain can give to the lightest one (a slingshot). `KSLIST` takes the distance, and the chain as a
-  perturber also when its centre of mass is no neighbour of the pair; `TPERT` ends the unperturbed interval before a
-  member can arrive. Evidence: the true tide of the members on every unperturbed pair at every block. In 12 of the
-  models below it exceeded the limit GMIN = 1e-6 in nine before, by a factor of up to 3e6, and in none now. With
-  twelve tight pairs about a triple that ejects its light star (40 runs) 273651 samples in all runs exceeded it
-  before, the largest 1e-3; 1309 samples do now, the largest 4e-5, all within two periods of the pair after the
-  formation of a chain (the rest of an interval that was set before).
+  gives both a lower limit of the distance of a member until the end of the block (its straight path in the block
+  against the place of the pair), and the largest speed of a member, not below the speed that the energy of the chain
+  can give to the lightest one (a slingshot). `KSLIST` selects the chain by that distance, and `TPERT` ends the
+  unperturbed interval before a member can arrive at that speed.
+- `chterm.f`: the members of an ended chain on the neighbour lists [v2026.07.32]. They are put on the list of every body
+  that holds the centre of mass of the chain, as far as the list has room (NNBMAX). A list that still held the ghost of
+  one certain member was skipped, as if it held all members; the others, the heaviest one among them, stayed out of it, and their force with them, until
+  the next regular step of the body. The skip is taken out (`NBREST` adds only what is missing). Of forty planted
+  models in which twelve tight pairs fall towards a triple, 25 had such lists (656 cases, bodies within a twentieth of
+  the neighbour radius); none has now. In the 48 models of the first set below there was one such run, on v2026.07.31
+  (two cases).
+  Evidence for the two entries together: the true tide of the members of a chain on every unperturbed pair at every
+  block. In nine of twelve planted models it exceeded the limit GMIN = 1e-6 before, by a factor of up to 3e6; now in
+  one, at 14 blocks and by a factor of 4.4. In the forty models with the falling pairs 273651 samples exceeded it
+  before, with tides of up to 1e-3; now 1366 do, the largest 3e-5, for at most six periods of the pair, all but one
+  episode from the formation of a chain on (an interval that was set before the chain formed is not shortened).
   Evidence for the corrections around chains together: three sets of 48 planted models of 281 bodies (a heavy body,
   twenty pairs of which eighteen are tight, about ten chains and nine mergers each, over four time units). The faults
   were found in the three sets one after the other. On v2026.07.31 135 of the 144 models end with every check passed
-  (the others stop, hang, lose the mass of a star or change the energy by more than the limit that halts a run), 44 snapshot intervals change
-  the total energy by more than 0.03 (the cluster without its pairs has 0.25 to 0.4), and the largest change is 3.1.
-  With the corrections all 144 pass, four intervals exceed 0.03, and the largest change is 0.66; the median over the
-  models of the largest change is 6e-4. Not covered: the chain holds six members at most, and a pair that comes to a
-  chain of five is integrated outside, however close it comes to a member; this is the change of 0.66. The other
-  three, 0.034 to 0.041, belong to close triples that are followed by the direct integration between two mergers. A
-  build with array bounds checks runs 15 of these models, four others and 22 planted hierarchies without a violation. A build
-  with MPI compiles and was not run.
+  (the others stop, hang, lose the mass of a star or change the energy by more than the limit that halts a run), 44
+  snapshot intervals change the total energy by more than 0.03 (the cluster without its pairs has 0.25 to 0.4), and
+  the largest change is 3.1. On this version all 144 pass, one interval exceeds 0.03 (0.076, during a chain of three;
+  not traced), and the median over the models of the largest change is 7e-4.
+  The models are chaotic, and a version that differs in any force gives another sample: earlier states of these
+  corrections also had runs that the energy check halted, and runs over the time limit of the test with one chain of
+  2e5 steps. Not covered: the chain holds six members at most, and a pair that comes to a chain of five is integrated
+  outside, however close it comes to a member (a change of 0.66 in one interval of one model, in an earlier state of
+  these corrections). Close triples that are followed by the direct integration change the energy by a few
+  hundredths. A build with array bounds checks runs 12 of these models, six others and 22 planted hierarchies without
+  a violation. A build with MPI compiles and was not run.
 - `output.F`, new `hiunfd.f`: the members of merged hierarchies in `conf.3` [v2026.07.32]. While a hierarchy is merged its
   KS pair holds the inner system as one body and the outer body, and the other members are ghosts whose data stand in
   the merger tables. `OUTPUT` restored a triple [B,S]. In a quadruple [B,B] the second star of the inner pair was
@@ -566,10 +578,11 @@ the same source as `v2026.07.6`).
 - `adjust.F`, `output.F`: the energy check between two adjustments [v2026.07.32]. With snapshots more frequent than
   adjustments (DELTAT < DTADJ) `OUTPUT` moves the reference of the check, `BE(3)`, at every snapshot without a test, and
   `ADJUST` tested the change since the last snapshot only: a planted model went on after its energy had risen by 70
-  units. `OUTPUT` now keeps what it has booked, and `ADJUST` adds it to `DE` and `DELTA`, which it prints and tests.
+  units. `OUTPUT` now keeps what it has booked (DEOUT, a free word of COMMON/PARAMS/, so that a dump holds it and has the
+  size it had), and `ADJUST` adds it to `DE` and `DELTA`, which it prints and tests.
   The sum of `DELTA` over a run is then `DETOT` (6.2e-3 in a model in which it was 7e-5 before). A run with
-  DELTAT < DTADJ can stop on an error that went unnoticed; nothing changes for DELTAT >= DTADJ (same files and lines in
-  four models).
+  DELTAT < DTADJ can stop on an error that went unnoticed; nothing changes when DELTAT is a multiple of DTADJ (same
+  files and lines in four models).
 - `update.F`, `intgrt.F`: two reads outside an array [v2026.07.32]. When a pair ends, `UPDATE` corrected the list of
   high-velocity bodies (`KZ(37) > 0`) with the length of another list: the last member was read at a wrong place, with
   a build with bounds checks at the address 0, and an empty list was searched, which could leave its length at -1.
