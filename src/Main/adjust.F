@@ -16,8 +16,6 @@
       COMMON/STSTAT/  TINIT,NIR,NIB,NRGL,NKS
       COMMON/CLUMP/   BODYS(NCMAX,5),T0S(5),TS(5),STEPS(5),RMAXS(5),
      &                NAMES(NCMAX,5),ISYS(5)
-*     Change of the energy that OUTPUT has booked since the last check.
-      COMMON/ECHECK/  DEOUT
 *      COMMON/BLKLVL/JHIST(0:NMAX),JHISTR(0:NMAX),JHISTU(0:NMAX)
       SAVE  DTOFF
       DATA  DTOFF /100.0D0/
