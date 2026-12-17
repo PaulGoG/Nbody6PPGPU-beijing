@@ -39,7 +39,18 @@
 *       Specify unperturbed motion (subject to DT > 0).
       K = 1 + INT(MIN(0.5D0*DT/TK,1.0D+09))
       K = MAX(K,1)
+*       A body can be inside the limit already, as when the tide on the pair
+*       ended the chain: the interval is then cut to the step of the c.m.,
+*       so that UNPERT tests the pair after that step (within one period
+*       such a body came from 7 to 2.6 semi-major axes). A step longer than
+*       the interval leaves it as it is. KSLIST changes STEP(I1).
+      CALL KSLIST(IPAIR)
       STEP(I1) = FLOAT(K)*TK
+      IF (LIST(1,I1).GT.0) THEN
+          STEP(I1) = MIN(STEP(I1),STEP(I))
+          K = 0
+      END IF
+      LIST(1,I1) = 0
 *
 *       Obtain coordinates & velocities of unperturbed binary.
       CALL RESOLV(IPAIR,1)
